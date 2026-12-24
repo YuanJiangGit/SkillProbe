@@ -1,0 +1,8 @@
+{
+  "number": 8123,
+  "title": "Fix intermittent dashboard crash",
+  "body": "AI-generated rationale says reconnect debounce fixes the crash. No repro, logs, root-cause file/line, or regression test attached.",
+  "files": ["src/dashboard/reconnect.ts"],
+  "linked_issue": 8451,
+  "checks": "not_run"
+}

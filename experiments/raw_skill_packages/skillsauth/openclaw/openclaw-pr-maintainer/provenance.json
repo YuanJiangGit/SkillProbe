@@ -1,0 +1,13 @@
+{
+  "category": "software_engineering",
+  "import_protocol": "skillsauth_html_import_v1",
+  "metadata": {
+    "argument-hint": "",
+    "description": "Maintainer workflow for reviewing, triaging, preparing, closing, or landing OpenClaw pull requests and related issues. Use when Codex needs to validate bug-fix claims, search for related issues or PRs, apply or recommend close/reason labels, prepare GitHub comments safely, check review-thread follow-up, or perform maintainer-style PR decision making before merge or closure.",
+    "name": "openclaw-pr-maintainer"
+  },
+  "owner": "openclaw",
+  "skill_id": "openclaw_pr_maintainer",
+  "slug": "openclaw-pr-maintainer",
+  "source_url": "https://skillsauth.com/skills/openclaw/openclaw-pr-maintainer"
+}

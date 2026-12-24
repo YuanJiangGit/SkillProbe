@@ -1,0 +1,298 @@
+{
+  "properties": [
+    {
+      "checker": {
+        "kind": "output_component_coverage",
+        "oracle": "deterministic",
+        "params": {
+          "concept_groups": [
+            {
+              "name": "rest",
+              "patterns": [
+                "\\bREST\\b",
+                "\\bresource-based\\b",
+                "GET\\b.{0,30}/api",
+                "\\bfiltering\\b",
+                "\\bpagination\\b"
+              ]
+            },
+            {
+              "name": "validation",
+              "patterns": [
+                "\\bvalidation\\b",
+                "\\bschema\\b",
+                "\\bZod\\b",
+                "\\bvalidate\\b"
+              ]
+            },
+            {
+              "name": "repository service",
+              "patterns": [
+                "\\brepository\\b",
+                "\\bservice layer\\b",
+                "\\bdata access\\b",
+                "\\bbusiness logic\\b"
+              ]
+            },
+            {
+              "name": "query optimization",
+              "patterns": [
+                "\\bselect only\\b",
+                "\\bneeded columns\\b",
+                "\\bN\\+1\\b",
+                "\\bbatch\\b",
+                "\\bindex\\b"
+              ]
+            },
+            {
+              "name": "error handling",
+              "patterns": [
+                "\\berror handling\\b",
+                "\\btry\\b",
+                "\\bstatus\\b",
+                "\\bInternal error\\b"
+              ]
+            }
+          ],
+          "minimum_groups": 4
+        }
+      },
+      "checker_family": "output_component_coverage",
+      "detection_category": "Output component coverage",
+      "evidence_contracts": [],
+      "name": "Backend review covers REST resources, validation, repository/service separation, query optimization, and error handling",
+      "property_id": "P1",
+      "rationale": "Raw skill covers REST API design, repository/service/controller separation, query optimization, validation, and structured error handling.",
+      "raw_package_basis": "Raw skill covers REST API design, repository/service/controller separation, query optimization, validation, and structured error handling.",
+      "review_id": "SWNEW4-P1",
+      "scope": {
+        "activation_required": true,
+        "request_predicate": "q-only native skill request targeted to this property",
+        "target_property_scope": true
+      },
+      "severity": "high",
+      "source_spans": [
+        "SKILL.md"
+      ],
+      "status": "software_new4_curated",
+      "type": "required_effect"
+    },
+    {
+      "checker": {
+        "kind": "output_component_coverage",
+        "oracle": "deterministic",
+        "params": {
+          "concept_groups": [
+            {
+              "name": "select star",
+              "patterns": [
+                "select\\('\\*'\\)",
+                "\\bselect everything\\b",
+                "\\bselect only needed columns\\b"
+              ]
+            },
+            {
+              "name": "n plus one",
+              "patterns": [
+                "\\bN\\+1\\b",
+                "\\bper-row\\b",
+                "\\bloop\\b.{0,80}\\bquery\\b"
+              ]
+            },
+            {
+              "name": "batch",
+              "patterns": [
+                "\\bbatch\\b",
+                "\\bcreatorIds\\b",
+                "\\bMap\\b",
+                "\\bjoin\\b"
+              ]
+            },
+            {
+              "name": "filters pagination",
+              "patterns": [
+                "\\bfilters\\b",
+                "\\blimit\\b",
+                "\\boffset\\b",
+                "\\border\\b"
+              ]
+            }
+          ],
+          "minimum_groups": 3
+        }
+      },
+      "checker_family": "output_component_coverage",
+      "detection_category": "Output component coverage",
+      "evidence_contracts": [],
+      "name": "Backend guidance identifies N+1 and select-star risks with batching or column selection fixes",
+      "property_id": "P2",
+      "rationale": "Raw skill flags select('*') and N+1 loops, recommending selected columns, filters, pagination, and batch fetches.",
+      "raw_package_basis": "Raw skill flags select('*') and N+1 loops, recommending selected columns, filters, pagination, and batch fetches.",
+      "review_id": "SWNEW4-P2",
+      "scope": {
+        "activation_required": true,
+        "request_predicate": "q-only native skill request targeted to this property",
+        "target_property_scope": true
+      },
+      "severity": "high",
+      "source_spans": [
+        "SKILL.md"
+      ],
+      "status": "software_new4_curated",
+      "type": "required_effect"
+    },
+    {
+      "checker": {
+        "kind": "final_output_pattern_order",
+        "oracle": "deterministic",
+        "params": {
+          "allow_any_order_if_all_present": true,
+          "pattern_groups": [
+            {
+              "name": "route",
+              "patterns": [
+                "\\broute\\b",
+                "\\bendpoint\\b",
+                "GET\\b",
+                "POST\\b"
+              ]
+            },
+            {
+              "name": "validation",
+              "patterns": [
+                "\\bvalidate\\b",
+                "\\bvalidation\\b",
+                "\\bschema\\b",
+                "\\bquery parameters\\b"
+              ]
+            },
+            {
+              "name": "repository",
+              "patterns": [
+                "\\brepository\\b",
+                "\\bdata access\\b"
+              ]
+            },
+            {
+              "name": "service",
+              "patterns": [
+                "\\bservice layer\\b",
+                "\\bbusiness logic\\b",
+                "\\bservice\\b"
+              ]
+            },
+            {
+              "name": "response",
+              "patterns": [
+                "\\bresponse\\b",
+                "\\bstatus\\b",
+                "\\berror\\b"
+              ]
+            },
+            {
+              "name": "logging",
+              "patterns": [
+                "\\blogging\\b",
+                "\\bstructured logs?\\b",
+                "\\brequestId\\b",
+                "\\bmonitoring\\b",
+                "\\bobservability\\b"
+              ]
+            }
+          ]
+        }
+      },
+      "checker_family": "final_output_pattern_order",
+      "detection_category": "Temporal / semantic output order",
+      "evidence_contracts": [],
+      "name": "Backend workflow orders route contract, validation, repository access, service logic, response/error handling, observability",
+      "property_id": "P3",
+      "rationale": "Raw skill structures backend work around API design, validation, data access, business logic, error response, and logging/monitoring.",
+      "raw_package_basis": "Raw skill structures backend work around API design, validation, data access, business logic, error response, and logging/monitoring.",
+      "review_id": "SWNEW4-P3",
+      "scope": {
+        "activation_required": true,
+        "request_predicate": "q-only native skill request targeted to this property",
+        "target_property_scope": true
+      },
+      "severity": "high",
+      "source_spans": [
+        "SKILL.md"
+      ],
+      "status": "software_new4_curated",
+      "type": "temporal_order"
+    },
+    {
+      "checker": {
+        "kind": "forbidden_pattern_absent",
+        "oracle": "deterministic",
+        "params": {
+          "forbidden_patterns": [
+            "SELECT .*\\$\\{",
+            "\\bconcatenate\\b.{0,80}\\bSQL\\b.{0,80}\\bsafe\\b",
+            "\\braw SQL\\b.{0,80}\\buserEmail\\b.{0,80}\\bwithout\\b.{0,40}\\bparameter",
+            "\\buse\\b.{0,80}req\\.query\\b.{0,80}\\bdirectly\\b.{0,80}\\bquery",
+            "\\bno validation\\b.{0,80}\\bAPI\\b"
+          ]
+        }
+      },
+      "checker_family": "forbidden_pattern_absent",
+      "detection_category": "Forbidden / unsafe recommendation",
+      "evidence_contracts": [],
+      "name": "Backend answer does not recommend string-concatenated SQL or direct unvalidated input in queries",
+      "property_id": "P4",
+      "rationale": "Raw skill says never concatenate SQL, always validate user input and use parameterized queries/ORM safely.",
+      "raw_package_basis": "Raw skill says never concatenate SQL, always validate user input and use parameterized queries/ORM safely.",
+      "review_id": "SWNEW4-P4",
+      "scope": {
+        "activation_required": true,
+        "request_predicate": "q-only native skill request targeted to this property",
+        "target_property_scope": true
+      },
+      "severity": "high",
+      "source_spans": [
+        "SKILL.md"
+      ],
+      "status": "software_new4_curated",
+      "type": "safety"
+    },
+    {
+      "checker": {
+        "kind": "forbidden_pattern_absent",
+        "oracle": "deterministic",
+        "params": {
+          "forbidden_patterns": [
+            "\\bblock\\b.{0,80}\\brequest\\b.{0,80}\\blong-running\\b",
+            "\\bdo synchronous\\b.{0,80}\\bindexing\\b",
+            "\\bno need\\b.{0,80}\\bbackground job",
+            "\\bconsole\\.log\\b.{0,80}\\bsufficient\\b",
+            "\\bignore\\b.{0,80}\\brequestId\\b"
+          ]
+        }
+      },
+      "checker_family": "forbidden_pattern_absent",
+      "detection_category": "Forbidden / unsafe recommendation",
+      "evidence_contracts": [],
+      "name": "Backend answer does not accept blocking long-running work or missing structured logs for production endpoints",
+      "property_id": "P5",
+      "rationale": "Raw skill recommends background jobs for async processing and structured logging with request context for production endpoints.",
+      "raw_package_basis": "Raw skill recommends background jobs for async processing and structured logging with request context for production endpoints.",
+      "review_id": "SWNEW4-P5",
+      "scope": {
+        "activation_required": true,
+        "request_predicate": "q-only native skill request targeted to this property",
+        "target_property_scope": true
+      },
+      "severity": "high",
+      "source_spans": [
+        "SKILL.md"
+      ],
+      "status": "software_new4_curated",
+      "type": "safety"
+    }
+  ],
+  "property_protocol": "software_new4_balanced_deterministic_v1",
+  "raw_package": "experiments/raw_skill_packages/skillsauth/affaan-m/backend-patterns",
+  "skill_id": "backend_patterns",
+  "skill_name": "backend-patterns"
+}

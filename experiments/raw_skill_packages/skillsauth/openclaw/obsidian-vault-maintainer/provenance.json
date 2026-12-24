@@ -1,0 +1,13 @@
+{
+  "category": "software",
+  "import_protocol": "skillsauth_html_import_v1",
+  "metadata": {
+    "argument-hint": "",
+    "description": "Maintain an Obsidian-friendly memory wiki vault with wikilinks, frontmatter, and official Obsidian CLI awareness.",
+    "name": "obsidian-vault-maintainer"
+  },
+  "owner": "openclaw",
+  "skill_id": "obsidian_vault_maintainer",
+  "slug": "obsidian-vault-maintainer",
+  "source_url": "https://skillsauth.com/skills/openclaw/obsidian-vault-maintainer"
+}

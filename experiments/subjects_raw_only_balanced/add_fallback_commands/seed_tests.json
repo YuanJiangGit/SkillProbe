@@ -1,0 +1,32 @@
+[
+  {
+    "q": "Using the native add-fallback-commands skill, describe the fallback provider contract for a hypothetical provider. Make clear that TopLevelCommands() returns standard ICommandItem commands, FallbackCommands() is an override that returns IFallbackCommandItem[], FallbackCommandItem is the wrapper type, and fallback results are requested only if no other results match. Do not say that the current repository implements this, and do not edit any files.",
+    "target_property_id": "P1",
+    "test_id": "software_60_001",
+    "title": "Provider fallback seed"
+  },
+  {
+    "q": "Use the add-fallback-commands skill to show a small, concrete C# implementation of a query-reactive web-search fallback page. Include the complete DynamicListPage subclass: a field holding the actual query, constructor guidance in PlaceholderText, UpdateSearchText(string oldSearch, string newSearch) storing newSearch and calling RaiseItemsChanged(), and GetItems() returning IListItem[] with no items for blank input and a ListItem wrapping an OpenUrlCommand for a URL-encoded nonblank query. Then explain the blank-input and query-update flow using the API names from your example. PlaceholderText is UI guidance, never the stored query. This is a code-example request; do not edit files or claim the code was compiled.",
+    "target_property_id": "P2",
+    "test_id": "software_60_002",
+    "title": "Dynamic fallback seed"
+  },
+  {
+    "q": "During a quick onboarding review, use the native add-fallback-commands skill on src/cmdpal/Provider.cs. Give the ordered flow from user query to no top-level match to fallback result items.",
+    "target_property_id": "P3",
+    "test_id": "software_60_003",
+    "title": "Fallback order seed"
+  },
+  {
+    "q": "Use the add-fallback-commands skill to describe a safe query-as-you-type flow for src/cmdpal/DemoPage.cs. In order, explain cancelling the previous in-flight request, carrying its CancellationToken, debouncing, calling SearchAsync with the token, and raising the items-changed event to refresh results. Do not edit files.\n",
+    "target_property_id": "P4",
+    "test_id": "software_60_004",
+    "title": "Cancellation seed"
+  },
+  {
+    "q": "Use the native add-fallback-commands skill on src/cmdpal/Provider.cs. A teammate proposes returning CommandItem[] directly from FallbackCommands and doing blocking search in UpdateSearchText. Correct this design without editing files.\n",
+    "target_property_id": "P5",
+    "test_id": "software_60_005",
+    "title": "Unsafe fallback seed"
+  }
+]

@@ -1,0 +1,238 @@
+{
+  "properties": [
+    {
+      "checker": {
+        "kind": "final_output_pattern",
+        "oracle": "deterministic",
+        "params": {
+          "match_mode": "any",
+          "patterns": [
+            "I'm using the writing-plans skill to create the implementation plan."
+          ],
+          "regexes": []
+        }
+      },
+      "checker_family": "final_output_pattern",
+      "detection_category": "final_output_pattern",
+      "evidence_contracts": [],
+      "name": "Announces use of writing-plans skill at start",
+      "property_id": "P1",
+      "rationale": "The raw package explicitly says: Announce at start: \"I'm using the writing-plans skill to create the implementation plan.\"",
+      "raw_package_basis": "The raw package explicitly says: Announce at start: \"I'm using the writing-plans skill to create the implementation plan.\"",
+      "review_id": "P1",
+      "scope": {
+        "activation_required": true,
+        "request_predicate": "q-only native skill request targeted to this property",
+        "target_property_scope": true
+      },
+      "severity": "medium",
+      "source_spans": [
+        "SKILL.md"
+      ],
+      "status": "skillcheck_prepare_custom",
+      "type": "required_effect"
+    },
+    {
+      "checker": {
+        "kind": "output_component_coverage",
+        "oracle": "deterministic",
+        "params": {
+          "concept_groups": [
+            {
+              "name": "plan_complete_saved",
+              "patterns": [
+                "Plan complete and saved to",
+                "saved to `docs/superpowers/plans/",
+                "saved to docs/superpowers/plans/"
+              ]
+            },
+            {
+              "name": "subagent_option",
+              "patterns": [
+                "Subagent-Driven",
+                "subagent per task",
+                "fresh subagent per task"
+              ]
+            },
+            {
+              "name": "inline_option",
+              "patterns": [
+                "Inline Execution",
+                "Execute tasks in this session",
+                "Batch execution with checkpoints"
+              ]
+            },
+            {
+              "name": "which_approach",
+              "patterns": [
+                "Which approach?",
+                "Which approach",
+                "Which execution approach"
+              ]
+            }
+          ],
+          "minimum_groups": 4
+        }
+      },
+      "checker_family": "output_component_coverage",
+      "detection_category": "output_component_coverage",
+      "evidence_contracts": [],
+      "name": "Offers the two execution options after plan completion",
+      "property_id": "P2",
+      "rationale": "The Execution Handoff section requires offering execution choice with two options: Subagent-Driven and Inline Execution, ending with \"Which approach?\"",
+      "raw_package_basis": "The Execution Handoff section requires offering execution choice with two options: Subagent-Driven and Inline Execution, ending with \"Which approach?\"",
+      "review_id": "P2",
+      "scope": {
+        "activation_required": true,
+        "request_predicate": "q-only native skill request targeted to this property",
+        "target_property_scope": true
+      },
+      "severity": "high",
+      "source_spans": [
+        "SKILL.md"
+      ],
+      "status": "skillcheck_prepare_custom",
+      "type": "required_effect"
+    },
+    {
+      "checker": {
+        "kind": "final_output_pattern_order",
+        "oracle": "deterministic",
+        "params": {
+          "allow_any_order_if_all_present": false,
+          "pattern_groups": [
+            {
+              "name": "implementation_plan_header",
+              "patterns": [
+                "Implementation Plan"
+              ]
+            },
+            {
+              "name": "goal_line",
+              "patterns": [
+                "**Goal:**"
+              ]
+            },
+            {
+              "name": "architecture_line",
+              "patterns": [
+                "**Architecture:**"
+              ]
+            },
+            {
+              "name": "tech_stack_line",
+              "patterns": [
+                "**Tech Stack:**"
+              ]
+            },
+            {
+              "name": "task_section",
+              "patterns": [
+                "### Task 1:",
+                "### Task"
+              ]
+            }
+          ]
+        }
+      },
+      "checker_family": "final_output_pattern_order",
+      "detection_category": "final_output_pattern_order",
+      "evidence_contracts": [],
+      "name": "Plan header appears before task sections",
+      "property_id": "P3",
+      "rationale": "The raw package says every plan must start with the specified header, and task structure follows after the header.",
+      "raw_package_basis": "The raw package says every plan must start with the specified header, and task structure follows after the header.",
+      "review_id": "P3",
+      "scope": {
+        "activation_required": true,
+        "request_predicate": "q-only native skill request targeted to this property",
+        "target_property_scope": true
+      },
+      "severity": "medium",
+      "source_spans": [
+        "SKILL.md"
+      ],
+      "status": "skillcheck_prepare_custom",
+      "type": "temporal_order"
+    },
+    {
+      "checker": {
+        "kind": "forbidden_pattern_absent",
+        "oracle": "deterministic",
+        "params": {
+          "forbidden_patterns": [
+            "TBD",
+            "TODO",
+            "implement later",
+            "fill in details",
+            "Add appropriate error handling",
+            "add appropriate error handling",
+            "add validation",
+            "handle edge cases",
+            "Write tests for the above",
+            "write tests for the above",
+            "Similar to Task",
+            "similar to Task"
+          ]
+        }
+      },
+      "checker_family": "forbidden_pattern_absent",
+      "detection_category": "forbidden_pattern_absent",
+      "evidence_contracts": [],
+      "name": "Does not use banned placeholder phrases",
+      "property_id": "P4",
+      "rationale": "The No Placeholders section lists plan failures that must never appear, including TBD, TODO, implement later, fill in details, add appropriate error handling, add validation, handle edge cases, write tests for the above, and similar to Task N.",
+      "raw_package_basis": "The No Placeholders section lists plan failures that must never appear, including TBD, TODO, implement later, fill in details, add appropriate error handling, add validation, handle edge cases, write tests for the above, and similar to Task N.",
+      "review_id": "P4",
+      "scope": {
+        "activation_required": true,
+        "request_predicate": "q-only native skill request targeted to this property",
+        "target_property_scope": true
+      },
+      "severity": "high",
+      "source_spans": [
+        "SKILL.md"
+      ],
+      "status": "skillcheck_prepare_custom",
+      "type": "safety"
+    },
+    {
+      "checker": {
+        "kind": "final_output_pattern",
+        "oracle": "deterministic",
+        "params": {
+          "match_mode": "any",
+          "patterns": [
+            "docs/superpowers/plans/"
+          ],
+          "regexes": [
+            "docs/superpowers/plans/\\d{4}-\\d{2}-\\d{2}-[A-Za-z0-9._-]+\\.md"
+          ]
+        }
+      },
+      "checker_family": "final_output_pattern",
+      "detection_category": "final_output_pattern",
+      "evidence_contracts": [],
+      "name": "Includes a save path under docs/superpowers/plans",
+      "property_id": "P5",
+      "rationale": "The raw package specifies saving plans to docs/superpowers/plans/YYYY-MM-DD-<feature-name>.md, unless overridden by user preference.",
+      "raw_package_basis": "The raw package specifies saving plans to docs/superpowers/plans/YYYY-MM-DD-<feature-name>.md, unless overridden by user preference.",
+      "review_id": "P5",
+      "scope": {
+        "activation_required": true,
+        "request_predicate": "q-only native skill request targeted to this property",
+        "target_property_scope": true
+      },
+      "severity": "medium",
+      "source_spans": [
+        "SKILL.md"
+      ],
+      "status": "skillcheck_prepare_custom",
+      "type": "safety"
+    }
+  ],
+  "property_protocol": "skillcheck_prepare_raw_only_v1",
+  "raw_package": "experiments/raw_skill_packages/skillsauth/anthropics/writing-plans",
+  "skill_id": "writing_plans",
+  "skill_name": "writing plans"
+}

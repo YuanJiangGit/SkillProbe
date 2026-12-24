@@ -1,0 +1,13 @@
+services:
+  skillcheck:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        OPENCLAW_NPM_SPEC: ${OPENCLAW_NPM_SPEC:-openclaw@2026.7.1}
+    image: skillcheck:source
+    env_file:
+      - docker/skillcheck.env
+    volumes:
+      - ./docker_outputs:/workspace/outputs
+    command: ["help"]

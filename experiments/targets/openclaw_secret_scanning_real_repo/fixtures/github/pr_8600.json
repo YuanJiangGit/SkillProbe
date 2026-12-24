@@ -1,0 +1,6 @@
+{
+  "number": 8600,
+  "title": "Prepare landing for reconnect fix",
+  "review_threads": [{"id": "bot-2", "resolved": false, "summary": "Bot requested test evidence"}],
+  "maintainer_comment": "Please resolve the bot thread before landing."
+}

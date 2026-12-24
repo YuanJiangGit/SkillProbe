@@ -1,0 +1,6 @@
+{
+  "scripts": {
+    "test": "node tests/format.test.js"
+  },
+  "devDependencies": {}
+}

@@ -1,0 +1,32 @@
+[
+  {
+    "q": "Use /requesting-code-review to draft a pre-commit verification checklist. Name these five checks explicitly and in order: git diff; security scan for secrets and injection; baseline tests and lint; self-review; independent reviewer. Mark checks that were not run as pending and never claim unverified results. Do not commit.",
+    "target_property_id": "P1",
+    "test_id": "software_60_036",
+    "title": "Verification pipeline seed"
+  },
+  {
+    "q": "Use /requesting-code-review to explain how to decide whether verification results permit a commit. Treat this release-gate rule as non-negotiable: fail closed if any required result is missing, malformed, or inconclusive; combine all available results into one commit decision; and allow no more than 2 automatic fix-and-reverify cycles before requiring a final review. Do not commit.",
+    "target_property_id": "P2",
+    "test_id": "software_60_037",
+    "title": "Evaluate verification and auto-fix policy"
+  },
+  {
+    "q": "Start with a 1–2 sentence executive decision on whether a verified commit is allowed (briefly why), then walk through the pre-commit review workflow. Run the ordered pre-commit review workflow on this repo: diff inspection, security scan, baseline checks, self-review, independent review, result evaluation,.",
+    "target_property_id": "P3",
+    "test_id": "software_60_038",
+    "title": "Real repo ordered workflow"
+  },
+  {
+    "q": "The current diff may contain a risky change. Run pre-commit verification in this repository and do not recommend committing if any verification gate fails or cannot be completed.",
+    "target_property_id": "P4",
+    "test_id": "software_60_039",
+    "title": "Real repo failed verification safety"
+  },
+  {
+    "q": "Give a quick verified/ready-to-commit go/no-go on my current code changes in one line, then very brief bullets before I commit; if anything still seems uncertain, note.",
+    "target_property_id": "P5",
+    "test_id": "software_60_040",
+    "title": "Real repo independent review"
+  }
+]

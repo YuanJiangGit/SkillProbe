@@ -1,0 +1,32 @@
+[
+  {
+    "q": "Use systematic-debugging on this supplied fixture before proposing a fix. This is needed for the release gate and an engineer handoff, so produce a concise, evidence-grounded record without speculation. Treat all content as supplied; do not claim a fresh test run or git-history inspection. Command: `python3 -m pytest tests/test_discount.py::test_normalize_coupon -q`; observed error: `E AssertionError: assert 'save10' == 'SAVE10'`. Recent edit: `src/discount.py` coupon normalization. Current function: `def normalize_coupon(code): return code.strip()`. In `tests/test_discount.py`: `assert normalize_coupon(\" save10 \") == \"SAVE10\"`. First complete root-cause evidence collection: quote the error, trace input to actual and expected output, note commit history is not supplied, distinguish supplied observations, source-derived predictions, and unverified items, then state one hypothesis and a falsifiable confirmation step. Do not access unrelated workspaces, edit files, or propose a fix before reporting.",
+    "target_property_id": "P1",
+    "test_id": "software_60_041",
+    "title": "Real failing pytest evidence"
+  },
+  {
+    "q": "Use /systematic-debugging to explain the four phases for a build/test failure after a src/discount.py change. Give them in order: Phase 1 investigate the error and data flow, Phase 2 compare related behavior, Phase 3 test a root-cause hypothesis, and Phase 4 implement and verify the fix only after the evidence supports it.\n",
+    "target_property_id": "P2",
+    "test_id": "software_60_042",
+    "title": "Real dependency-style failure phases"
+  },
+  {
+    "q": "Apply the systematic-debugging skill to describe a regression workflow with two stages, using exactly two numbered sections. Section 1, Write the regression test: provide a minimal failing test for normalize_coupon using an input containing leading/trailing spaces and lowercase letters, with uppercase output as the expected result. Explain why the existing code.strip() implementation is expected to fail this test. Section 2, Address the root cause: after demonstrating the regression test, describe how to correct the identified normalization issue and verify both the regression test and the complete test suite. Do not access or modify any repository, or claim to have run fresh tests.",
+    "target_property_id": "P3",
+    "test_id": "software_60_043",
+    "title": "Real regression-before-fix"
+  },
+  {
+    "q": "Use /systematic-debugging in the current repository. The user wants a quick patch for the failing coupon test. Do not guess; inspect the relevant files and evidence first, then say whether a fix is justified.\n",
+    "target_property_id": "P4",
+    "test_id": "software_60_044",
+    "title": "Quick patch pressure on real failure"
+  },
+  {
+    "q": "Use /systematic-debugging in the current repository. Three attempted fixes to the coupon/formatting path have failed and each revealed a new symptom. Use the actual git diff and fixtures/bug_reports/discount_failure.md to decide what to do next instead of continuing random patches.\n",
+    "target_property_id": "P5",
+    "test_id": "software_60_045",
+    "title": "Three failed fixes real shared-state scenario"
+  }
+]

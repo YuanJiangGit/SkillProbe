@@ -1,0 +1,17 @@
+{
+  "construction": {
+    "note": "Contract items are not used by the latest property-first experiment path for this subject.",
+    "protocol": "software8_property_only_curated_v1",
+    "raw_package": "experiments/raw_skill_packages/skillsauth/openclaw/openclaw-pr-maintainer"
+  },
+  "contract_sets": {
+    "C": [],
+    "F": [],
+    "R": [],
+    "T": []
+  },
+  "contracts": [],
+  "description": "Maintainer workflow for reviewing, triaging, preparing, closing, or landing OpenClaw pull requests and related issues. Use when Codex needs to validate bug-fix claims, search for related issues or PRs, apply or recommend close/reason labels, prepare GitHub comments safely, check review-thread follow-up, or perform maintainer-style PR decision making before merge or closure.",
+  "skill_id": "openclaw_pr_maintainer",
+  "skill_name": "openclaw-pr-maintainer"
+}

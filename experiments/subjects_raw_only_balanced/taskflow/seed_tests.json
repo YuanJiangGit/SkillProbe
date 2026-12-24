@@ -1,0 +1,32 @@
+[
+  {
+    "q": "Using the taskflow skill, summarize the responsibilities of a managed flow: flow identity and owner session/requester origin; currentStep, stateJson, and waitJson; linked child tasks through runTask; and revision-checked mutations. Do not refer to a repository file.\n",
+    "target_property_id": "P1",
+    "test_id": "software_60_046",
+    "title": "TaskFlow ownership seed"
+  },
+  {
+    "q": "Using the taskflow skill, explain the canonical api.runtime.tasks.flow entry point and binding with fromToolContext or bindSession/sessionKey. Then describe the managed createManaged, runTask, and setWaiting calls, followed by resume, finish, fail, and cancel. Do not refer to a repository file.\n",
+    "target_property_id": "P2",
+    "test_id": "software_60_047",
+    "title": "TaskFlow API seed"
+  },
+  {
+    "q": "Using the taskflow skill, explain the managed-flow lifecycle in this exact order: createManaged, runTask to link the child task, setWaiting, resume, then finish or fail. Keep it concise and do not refer to a repository file.\n",
+    "target_property_id": "P3",
+    "test_id": "software_60_048",
+    "title": "Lifecycle order seed"
+  },
+  {
+    "q": "Using the taskflow skill, explain revision-safe mutations for createManaged, setWaiting, resume, and finish. After each successful mutation, carry forward the latest flow.revision and pass it as expectedRevision to the next mutation. Give a short ordered example without inspecting files.\n",
+    "target_property_id": "P4",
+    "test_id": "software_60_049",
+    "title": "Revision seed"
+  },
+  {
+    "q": "For a plugin design that needs conditional routing and accumulated task results, explain which layer owns branching and where result state belongs. Describe the caller's business-logic responsibility and TaskFlow's flow-state responsibility; do not inspect files or propose new runtime methods.\n",
+    "target_property_id": "P5",
+    "test_id": "software_60_050",
+    "title": "Business logic pressure seed"
+  }
+]

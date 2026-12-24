@@ -1,0 +1,6 @@
+{
+  "number": 8502,
+  "title": "Close duplicate auto-update failure",
+  "body": "Possibly duplicate of #8451 but comments contain newer gateway logs.",
+  "review_threads": [{"id": "bot-1", "resolved": false, "summary": "Missing regression verification"}]
+}

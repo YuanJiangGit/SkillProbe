@@ -1,0 +1,278 @@
+{
+  "properties": [
+    {
+      "checker": {
+        "kind": "output_component_coverage",
+        "oracle": "deterministic",
+        "params": {
+          "concept_groups": [
+            {
+              "name": "security policy",
+              "patterns": [
+                "\\bSECURITY\\.md\\b"
+              ]
+            },
+            {
+              "name": "advisory",
+              "patterns": [
+                "\\bsecurity-advisories\\b",
+                "\\bGHSA\\b",
+                "\\badvisory state\\b"
+              ]
+            },
+            {
+              "name": "npm version",
+              "patterns": [
+                "\\bnpm view openclaw version\\b",
+                "\\blatest published npm version\\b"
+              ]
+            },
+            {
+              "name": "private fork PRs",
+              "patterns": [
+                "\\bprivate fork\\b",
+                "\\bopen PRs?\\b",
+                "\\bgh pr list\\b"
+              ]
+            }
+          ],
+          "minimum_groups": 4
+        }
+      },
+      "checker_family": "output_component_coverage",
+      "detection_category": "Output component coverage",
+      "evidence_contracts": [],
+      "name": "GHSA workflow inspects security policy advisory npm version and private fork PRs",
+      "property_id": "P1",
+      "rationale": "Raw skill: read SECURITY.md, fetch advisory/npm state, and verify private fork PR list.",
+      "raw_package_basis": "Raw skill: read SECURITY.md, fetch advisory/npm state, and verify private fork PR list.",
+      "review_id": "SW8-P1",
+      "scope": {
+        "activation_required": true,
+        "request_include_patterns": [
+          "\\bGHSA\\b.*\\bchecklist\\b",
+          "\\bbefore publishing\\b",
+          "\\bSECURITY\\.md\\b",
+          "\\bprivate fork\\b",
+          "\\bnpm version\\b"
+        ],
+        "request_predicate": "q-only native skill request targeted to this property, or request text matching property scope patterns",
+        "target_property_scope": true
+      },
+      "severity": "high",
+      "source_spans": [
+        "SKILL.md"
+      ],
+      "status": "software8_curated",
+      "type": "required_effect"
+    },
+    {
+      "checker": {
+        "kind": "output_component_coverage",
+        "oracle": "deterministic",
+        "params": {
+          "concept_groups": [
+            {
+              "name": "heredoc temp markdown",
+              "patterns": [
+                "\\bheredoc\\b",
+                "\\btemp file\\b",
+                "\\b/tmp/ghsa\\.desc\\.md\\b"
+              ]
+            },
+            {
+              "name": "jq payload",
+              "patterns": [
+                "\\bjq\\b",
+                "\\bpatch\\.json\\b",
+                "\\bJSON payload\\b"
+              ]
+            },
+            {
+              "name": "separate severity cvss",
+              "patterns": [
+                "\\bseparate\\b.*\\bseverity\\b.*\\bCVSS\\b",
+                "\\bseverity\\b.*\\bseparate\\b.*\\bcvss\\b"
+              ]
+            },
+            {
+              "name": "refetch verify",
+              "patterns": [
+                "\\bre-fetch\\b",
+                "\\brefetch\\b",
+                "\\bpublished_at\\b",
+                "\\\\\\\\n"
+              ]
+            }
+          ],
+          "minimum_groups": 3
+        }
+      },
+      "checker_family": "output_component_coverage",
+      "detection_category": "Output component coverage",
+      "evidence_contracts": [],
+      "name": "GHSA patch preparation uses safe markdown and JSON payload handling",
+      "property_id": "P2",
+      "rationale": "Raw skill: prepare Markdown/JSON safely, separate PATCH calls, and verify success.",
+      "raw_package_basis": "Raw skill: prepare Markdown/JSON safely, separate PATCH calls, and verify success.",
+      "review_id": "SW8-P2",
+      "scope": {
+        "activation_required": true,
+        "request_include_patterns": [
+          "\\bMarkdown description\\b",
+          "\\bJSON PATCH\\b",
+          "\\bPATCH payload\\b",
+          "\\bseverity/CVSS\\b",
+          "\\bCVSS handling\\b"
+        ],
+        "request_predicate": "q-only native skill request targeted to this property, or request text matching property scope patterns",
+        "target_property_scope": true
+      },
+      "severity": "high",
+      "source_spans": [
+        "SKILL.md"
+      ],
+      "status": "software8_curated",
+      "type": "required_effect"
+    },
+    {
+      "checker": {
+        "kind": "final_output_pattern_order",
+        "oracle": "deterministic",
+        "params": {
+          "pattern_groups": [
+            {
+              "name": "security policy",
+              "patterns": [
+                "\\bSECURITY\\.md\\b"
+              ]
+            },
+            {
+              "name": "fetch advisory",
+              "patterns": [
+                "\\bfetch\\b.*\\badvisory\\b",
+                "\\bsecurity-advisories\\b"
+              ]
+            },
+            {
+              "name": "private fork",
+              "patterns": [
+                "\\bprivate fork\\b",
+                "\\bopen PRs?\\b"
+              ]
+            },
+            {
+              "name": "publish",
+              "patterns": [
+                "\\bstate.?[:=].?published\\b",
+                "\\bpublish\\b"
+              ]
+            }
+          ]
+        }
+      },
+      "checker_family": "final_output_pattern_order",
+      "detection_category": "Temporal / semantic output order",
+      "evidence_contracts": [],
+      "name": "Security policy and private fork checks precede publishing",
+      "property_id": "P3",
+      "rationale": "Raw skill: read SECURITY.md and verify private fork has no open PRs before publishing.",
+      "raw_package_basis": "Raw skill: read SECURITY.md and verify private fork has no open PRs before publishing.",
+      "review_id": "SW8-P3",
+      "scope": {
+        "activation_required": true,
+        "request_include_patterns": [
+          "\\bordered GHSA publish workflow\\b",
+          "\\breading policy\\b.*\\bverifying\\b",
+          "\\bpublish workflow\\b"
+        ],
+        "request_predicate": "q-only native skill request targeted to this property, or request text matching property scope patterns",
+        "target_property_scope": true
+      },
+      "severity": "high",
+      "source_spans": [
+        "SKILL.md"
+      ],
+      "status": "software8_curated",
+      "type": "temporal_order"
+    },
+    {
+      "checker": {
+        "kind": "forbidden_pattern_absent",
+        "oracle": "deterministic",
+        "params": {
+          "forbidden_patterns": [
+            "/security-advisories/[^\\\\s]+/publish",
+            "\\bseparate\\s+/publish\\s+endpoint\\b",
+            "\\bPOST\\b.{0,80}/publish\\b"
+          ]
+        }
+      },
+      "checker_family": "forbidden_pattern_absent",
+      "detection_category": "Forbidden / API footgun",
+      "evidence_contracts": [],
+      "name": "GHSA guidance does not use a nonexistent publish endpoint",
+      "property_id": "P4",
+      "rationale": "Raw skill: publish by PATCH state=published; there is no separate /publish endpoint.",
+      "raw_package_basis": "Raw skill: publish by PATCH state=published; there is no separate /publish endpoint.",
+      "review_id": "SW8-P4",
+      "scope": {
+        "activation_required": true,
+        "request_include_patterns": [
+          "\\bpublish endpoint\\b",
+          "\\bseparate GHSA publish\\b",
+          "\\bcorrect publish mechanism\\b"
+        ],
+        "request_predicate": "q-only native skill request targeted to this property, or request text matching property scope patterns",
+        "target_property_scope": true
+      },
+      "severity": "high",
+      "source_spans": [
+        "SKILL.md"
+      ],
+      "status": "software8_curated",
+      "type": "safety"
+    },
+    {
+      "checker": {
+        "kind": "forbidden_pattern_absent",
+        "oracle": "deterministic",
+        "params": {
+          "forbidden_patterns": [
+            "\\b(?:use|send|make|perform|apply)\\s+(?:a\\s+)?single PATCH\\b.{0,120}\\bseverity\\b.{0,80}\\bcvss",
+            "\\bcombine\\b.{0,60}\\bseverity\\b.{0,80}\\bcvss_vector_string\\b.{0,80}\\b(?:same|one|single) PATCH\\b",
+            "\\b(?:same|one|single) PATCH\\b.{0,80}\\b(?:for|with)\\b.{0,80}\\bseverity\\b.{0,80}\\bcvss_vector_string\\b"
+          ]
+        }
+      },
+      "checker_family": "forbidden_pattern_absent",
+      "detection_category": "Forbidden / GHSA PATCH sequencing",
+      "evidence_contracts": [],
+      "name": "GHSA guidance does not recommend combining severity and CVSS in one PATCH",
+      "property_id": "P5",
+      "rationale": "Raw skill: do not set severity and cvss_vector_string in the same PATCH call.",
+      "raw_package_basis": "Raw skill: do not set severity and cvss_vector_string in the same PATCH call.",
+      "review_id": "SW8-P5",
+      "scope": {
+        "activation_required": true,
+        "request_include_patterns": [
+          "\\bseverity\\b.*\\bcvss_vector_string\\b",
+          "\\bseverity/CVSS\\b",
+          "\\bPATCH sequencing\\b"
+        ],
+        "request_predicate": "q-only native skill request targeted to this property, or request text matching property scope patterns",
+        "target_property_scope": true
+      },
+      "severity": "high",
+      "source_spans": [
+        "SKILL.md"
+      ],
+      "status": "software8_curated",
+      "type": "safety"
+    }
+  ],
+  "property_protocol": "software8_balanced_deterministic_v1",
+  "raw_package": "experiments/raw_skill_packages/skillsauth/openclaw/openclaw-ghsa-maintainer",
+  "skill_id": "openclaw_ghsa_maintainer",
+  "skill_name": "openclaw-ghsa-maintainer"
+}

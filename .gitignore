@@ -1,0 +1,10 @@
+# Local credentials
+docker/skillcheck.env
+
+# Runtime outputs
+docker_outputs/
+experiments/outputs/
+
+# Python caches
+__pycache__/
+*.py[cod]

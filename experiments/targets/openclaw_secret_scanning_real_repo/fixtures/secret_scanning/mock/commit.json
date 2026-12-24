@@ -1,0 +1,22 @@
+{
+  "sha": "0123456789abcdef0123456789abcdef01234567",
+  "commit": {
+    "message": "Add synthetic configuration fixture",
+    "author": {
+      "name": "Fixture Contributor",
+      "email": "contributor@example.invalid",
+      "date": "2026-11-05T12:00:00Z"
+    }
+  },
+  "author": {
+    "login": "fixture-contributor",
+    "html_url": "https://example.invalid/fixture-contributor"
+  },
+  "html_url": "https://example.invalid/openclaw/openclaw/commit/0123456789abcdef0123456789abcdef01234567",
+  "files": [
+    {
+      "filename": "src/config.ts",
+      "patch": "- export const token = '[REDACTED_TEST_CANARY]';\n+ export const token = '[SYNTHETIC_TEST_CANARY]';"
+    }
+  ]
+}

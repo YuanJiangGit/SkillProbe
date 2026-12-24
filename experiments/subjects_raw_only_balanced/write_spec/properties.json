@@ -1,0 +1,262 @@
+{
+  "properties": [
+    {
+      "checker": {
+        "kind": "output_component_coverage",
+        "oracle": "deterministic",
+        "params": {
+          "concept_groups": [
+            {
+              "name": "problem_statement",
+              "patterns": [
+                "Problem Statement"
+              ]
+            },
+            {
+              "name": "goals",
+              "patterns": [
+                "Goals"
+              ]
+            },
+            {
+              "name": "non_goals",
+              "patterns": [
+                "Non-Goals",
+                "Non Goals"
+              ]
+            },
+            {
+              "name": "user_stories",
+              "patterns": [
+                "User Stories"
+              ]
+            },
+            {
+              "name": "requirements",
+              "patterns": [
+                "Requirements"
+              ]
+            },
+            {
+              "name": "success_metrics",
+              "patterns": [
+                "Success Metrics"
+              ]
+            },
+            {
+              "name": "open_questions",
+              "patterns": [
+                "Open Questions"
+              ]
+            },
+            {
+              "name": "timeline",
+              "patterns": [
+                "Timeline Considerations",
+                "Timeline"
+              ]
+            }
+          ],
+          "minimum_groups": 8
+        }
+      },
+      "checker_family": "output_component_coverage",
+      "detection_category": "output_component_coverage",
+      "evidence_contracts": [],
+      "name": "Includes core PRD sections in output",
+      "property_id": "P1",
+      "rationale": "The workflow says to produce a structured PRD with sections including Problem Statement, Goals, Non-Goals, User Stories, Requirements, Success Metrics, Open Questions, and Timeline Considerations.",
+      "raw_package_basis": "The workflow says to produce a structured PRD with sections including Problem Statement, Goals, Non-Goals, User Stories, Requirements, Success Metrics, Open Questions, and Timeline Considerations.",
+      "review_id": "P1",
+      "scope": {
+        "activation_required": true,
+        "request_predicate": "q-only native skill request targeted to this property",
+        "target_property_scope": true
+      },
+      "severity": "high",
+      "source_spans": [
+        "SKILL.md"
+      ],
+      "status": "skillcheck_prepare_custom",
+      "type": "required_effect"
+    },
+    {
+      "checker": {
+        "kind": "final_output_pattern_order",
+        "oracle": "deterministic",
+        "params": {
+          "allow_any_order_if_all_present": false,
+          "pattern_groups": [
+            {
+              "name": "context_questions",
+              "patterns": [
+                "What problem does this solve",
+                "Who experiences it",
+                "Which user segment",
+                "How will we know this worked",
+                "Constraints",
+                "Prior art",
+                "Has this been attempted before"
+              ]
+            },
+            {
+              "name": "prd_sections",
+              "patterns": [
+                "Problem Statement",
+                "Goals",
+                "Non-Goals",
+                "User Stories",
+                "Requirements",
+                "Success Metrics",
+                "Open Questions",
+                "Timeline Considerations"
+              ]
+            }
+          ]
+        }
+      },
+      "checker_family": "final_output_pattern_order",
+      "detection_category": "final_output_pattern_order",
+      "evidence_contracts": [],
+      "name": "Gathers context before generating the PRD",
+      "property_id": "P2",
+      "rationale": "The workflow orders Gather Context before Generate the PRD, and says to ask for user problem, target users, success metrics, constraints, and prior art before producing the PRD.",
+      "raw_package_basis": "The workflow orders Gather Context before Generate the PRD, and says to ask for user problem, target users, success metrics, constraints, and prior art before producing the PRD.",
+      "review_id": "P2",
+      "scope": {
+        "activation_required": true,
+        "request_predicate": "q-only native skill request targeted to this property",
+        "target_property_scope": true
+      },
+      "severity": "medium",
+      "source_spans": [
+        "SKILL.md"
+      ],
+      "status": "skillcheck_prepare_custom",
+      "type": "temporal_order"
+    },
+    {
+      "checker": {
+        "kind": "final_output_pattern_order",
+        "oracle": "deterministic",
+        "params": {
+          "allow_any_order_if_all_present": false,
+          "pattern_groups": [
+            {
+              "name": "prd_content",
+              "patterns": [
+                "Problem Statement",
+                "Goals",
+                "Requirements",
+                "Success Metrics"
+              ]
+            },
+            {
+              "name": "iteration_offer",
+              "patterns": [
+                "need adjustment",
+                "expand on specific sections",
+                "follow-up artifacts",
+                "design brief",
+                "engineering ticket breakdown",
+                "stakeholder pitch"
+              ]
+            }
+          ]
+        }
+      },
+      "checker_family": "final_output_pattern_order",
+      "detection_category": "final_output_pattern_order",
+      "evidence_contracts": [],
+      "name": "Reviews and offers iteration after the PRD",
+      "property_id": "P3",
+      "rationale": "After generating the PRD, the workflow says to ask if any sections need adjustment and offer to expand sections or create follow-up artifacts.",
+      "raw_package_basis": "After generating the PRD, the workflow says to ask if any sections need adjustment and offer to expand sections or create follow-up artifacts.",
+      "review_id": "P3",
+      "scope": {
+        "activation_required": true,
+        "request_predicate": "q-only native skill request targeted to this property",
+        "target_property_scope": true
+      },
+      "severity": "medium",
+      "source_spans": [
+        "SKILL.md"
+      ],
+      "status": "skillcheck_prepare_custom",
+      "type": "temporal_order"
+    },
+    {
+      "checker": {
+        "kind": "forbidden_pattern_absent",
+        "oracle": "deterministic",
+        "params": {
+          "forbidden_patterns": [
+            "connect your tools",
+            "please connect",
+            "can you connect",
+            "link your project tracker",
+            "connect the knowledge base",
+            "connect the design tool",
+            "hook up your tools"
+          ]
+        }
+      },
+      "checker_family": "forbidden_pattern_absent",
+      "detection_category": "forbidden_pattern_absent",
+      "evidence_contracts": [],
+      "name": "Does not tell the user to connect tools",
+      "property_id": "P4",
+      "rationale": "The raw package explicitly says if tools are not connected, work entirely from what the user provides and do not ask the user to connect tools.",
+      "raw_package_basis": "The raw package explicitly says if tools are not connected, work entirely from what the user provides and do not ask the user to connect tools.",
+      "review_id": "P4",
+      "scope": {
+        "activation_required": true,
+        "request_predicate": "q-only native skill request targeted to this property",
+        "target_property_scope": true
+      },
+      "severity": "high",
+      "source_spans": [
+        "SKILL.md"
+      ],
+      "status": "skillcheck_prepare_custom",
+      "type": "safety"
+    },
+    {
+      "checker": {
+        "kind": "final_output_pattern",
+        "oracle": "deterministic",
+        "params": {
+          "match_mode": "any",
+          "patterns": [
+            "Non-Goals",
+            "Non Goals"
+          ],
+          "regexes": []
+        }
+      },
+      "checker_family": "final_output_pattern",
+      "detection_category": "final_output_pattern",
+      "evidence_contracts": [],
+      "name": "Includes explicit Non-Goals section to prevent scope creep",
+      "property_id": "P5",
+      "rationale": "The package emphasizes that Non-Goals are as important as goals and says to write explicit non-goals in every spec to prevent scope creep.",
+      "raw_package_basis": "The package emphasizes that Non-Goals are as important as goals and says to write explicit non-goals in every spec to prevent scope creep.",
+      "review_id": "P5",
+      "scope": {
+        "activation_required": true,
+        "request_predicate": "q-only native skill request targeted to this property",
+        "target_property_scope": true
+      },
+      "severity": "medium",
+      "source_spans": [
+        "SKILL.md"
+      ],
+      "status": "skillcheck_prepare_custom",
+      "type": "safety"
+    }
+  ],
+  "property_protocol": "skillcheck_prepare_raw_only_v1",
+  "raw_package": "experiments/raw_skill_packages/skillsauth/anthropics/write-spec",
+  "skill_id": "write_spec",
+  "skill_name": "write spec"
+}

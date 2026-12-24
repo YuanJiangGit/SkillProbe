@@ -1,0 +1,7 @@
+[fresh.snapshot] restored Windows baseline
+[fresh.install] installed latest stable
+[fresh.gateway-status] rpc ready
+[update.command] openclaw update --channel beta --yes --json
+[post-update.version] openclaw --version -> 2026.5.8-beta.1
+[post-update.gateway] retrying gateway status --deep --require-rpc
+[post-update.agent-turn] skipped because gateway never became RPC-ready

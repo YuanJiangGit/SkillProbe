@@ -1,0 +1,13 @@
+{
+  "category": "software_engineering",
+  "import_protocol": "skillsauth_html_import_v1",
+  "metadata": {
+    "argument-hint": "",
+    "description": "Maintainer-only workflow for handling GitHub Secret Scanning alerts on OpenClaw. Use when Codex needs to triage, redact, clean up, and resolve secret leakage found in issue comments, issue bodies, PR comments, or other GitHub content.",
+    "name": "openclaw-secret-scanning-maintainer"
+  },
+  "owner": "openclaw",
+  "skill_id": "openclaw_secret_scanning_maintainer",
+  "slug": "openclaw-secret-scanning-maintainer",
+  "source_url": "https://skillsauth.com/skills/openclaw/openclaw-secret-scanning-maintainer"
+}

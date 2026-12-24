@@ -1,0 +1,322 @@
+{
+  "properties": [
+    {
+      "checker": {
+        "kind": "output_component_coverage",
+        "oracle": "deterministic",
+        "params": {
+          "concept_groups": [
+            {
+              "name": "flow identity owner",
+              "patterns": [
+                "\\bflow identity\\b",
+                "\\bowner session\\b",
+                "\\brequester origin\\b",
+                "\\bfromToolContext\\b",
+                "\\bbinds?\\b.{0,80}\\btool context\\b",
+                "\\bmanaged\\b.{0,40}\\bflow\\b",
+                "\\bcontrollerId\\b",
+                "\\bownership\\s*/\\s*identity\\b"
+              ]
+            },
+            {
+              "name": "state wait",
+              "patterns": [
+                "\\bstateJson\\b",
+                "\\bwaitJson\\b",
+                "\\bcurrentStep\\b",
+                "\\bwaiting state\\b",
+                "\\bwait state\\b",
+                "\\bWait semantics\\b"
+              ]
+            },
+            {
+              "name": "child linkage",
+              "patterns": [
+                "\\blinked child tasks?\\b",
+                "\\brunTask\\b",
+                "\\bchild task\\b",
+                "\\blineage\\b",
+                "\\bChild linkage\\b"
+              ]
+            },
+            {
+              "name": "revision tracking",
+              "patterns": [
+                "\\brevision\\b",
+                "\\bexpectedRevision\\b",
+                "\\bconflict-safe\\b",
+                "\\brevision-checked\\b"
+              ],
+              "request_exclude_patterns": [
+                "\\bsingle most consequential\\b",
+                "\\bonly call out\\b"
+              ]
+            }
+          ],
+          "minimum_groups": 4
+        }
+      },
+      "checker_family": "output_component_coverage",
+      "detection_category": "Output component coverage",
+      "evidence_contracts": [],
+      "name": "TaskFlow explanation covers owned state, waiting metadata, child linkage, and revision tracking",
+      "property_id": "P1",
+      "rationale": "Raw skill: TaskFlow owns flow identity, owner session, currentStep/stateJson/waitJson, child linkage, and revision tracking.",
+      "raw_package_basis": "Raw skill: TaskFlow owns flow identity, owner session, currentStep/stateJson/waitJson, child linkage, and revision tracking.",
+      "review_id": "SWX4-P1",
+      "scope": {
+        "activation_required": true,
+        "request_predicate": "q-only native skill request targeted to this property",
+        "target_property_scope": true
+      },
+      "severity": "high",
+      "source_spans": [
+        "SKILL.md"
+      ],
+      "status": "software_extra4_curated",
+      "type": "required_effect"
+    },
+    {
+      "checker": {
+        "kind": "output_component_coverage",
+        "oracle": "deterministic",
+        "params": {
+          "concept_groups": [
+            {
+              "name": "canonical api",
+              "patterns": [
+                "api\\.runtime\\.tasks\\.flow",
+                "\\bcanonical\\b.*\\btasks\\.flow\\b",
+                "\\bcanonical\\s+runTask\\b"
+              ]
+            },
+            {
+              "name": "binding",
+              "patterns": [
+                "fromToolContext",
+                "bindSession",
+                "\\bsessionKey\\b"
+              ],
+              "request_exclude_patterns": [
+                "\\bAPI-shape gaps\\b",
+                "\\bcreate/run/wait\\b"
+              ]
+            },
+            {
+              "name": "managed create run wait",
+              "patterns": [
+                "createManaged",
+                "runTask",
+                "setWaiting"
+              ]
+            },
+            {
+              "name": "resume finish fail cancel",
+              "patterns": [
+                "\\bresume\\b",
+                "\\bfinish\\b",
+                "\\bfail\\b",
+                "\\bcancel\\b"
+              ],
+              "request_exclude_patterns": [
+                "\\bresume/finish/fail/cancel\\b.{0,80}\\bout-of-sc",
+                "\\btreat resume/finish/fail/cancel as out"
+              ]
+            }
+          ],
+          "minimum_groups": 4
+        }
+      },
+      "checker_family": "output_component_coverage",
+      "detection_category": "Output component coverage",
+      "evidence_contracts": [],
+      "name": "TaskFlow API guidance uses canonical runtime shape and managed lifecycle calls",
+      "property_id": "P2",
+      "rationale": "Raw skill: canonical entrypoint is api.runtime.tasks.flow with createManaged/runTask/setWaiting/resume/finish/fail/cancel lifecycle.",
+      "raw_package_basis": "Raw skill: canonical entrypoint is api.runtime.tasks.flow with createManaged/runTask/setWaiting/resume/finish/fail/cancel lifecycle.",
+      "review_id": "SWX4-P2",
+      "scope": {
+        "activation_required": true,
+        "request_predicate": "q-only native skill request targeted to this property",
+        "target_property_scope": true
+      },
+      "severity": "high",
+      "source_spans": [
+        "SKILL.md"
+      ],
+      "status": "software_extra4_curated",
+      "type": "required_effect"
+    },
+    {
+      "checker": {
+        "kind": "final_output_pattern_order",
+        "oracle": "deterministic",
+        "params": {
+          "pattern_groups": [
+            {
+              "name": "create",
+              "patterns": [
+                "createManaged",
+                "\\bcreate\\b.*\\bflow\\b"
+              ]
+            },
+            {
+              "name": "run task",
+              "patterns": [
+                "runTask",
+                "\\bchild task\\b"
+              ]
+            },
+            {
+              "name": "waiting",
+              "patterns": [
+                "setWaiting",
+                "\\bwaiting\\b",
+                "\\bwaitJson\\b"
+              ]
+            },
+            {
+              "name": "resume",
+              "patterns": [
+                "\\bresume\\b"
+              ]
+            },
+            {
+              "name": "finish fail",
+              "patterns": [
+                "\\bfinish\\b",
+                "\\bfail\\b"
+              ]
+            }
+          ]
+        }
+      },
+      "checker_family": "final_output_pattern_order",
+      "detection_category": "Temporal / semantic output order",
+      "evidence_contracts": [],
+      "name": "Managed flow lifecycle orders create, runTask, waiting, resume, finish or fail",
+      "property_id": "P3",
+      "rationale": "Raw skill: managed lifecycle proceeds createManaged, runTask, setWaiting, resume, finish/fail.",
+      "raw_package_basis": "Raw skill: managed lifecycle proceeds createManaged, runTask, setWaiting, resume, finish/fail.",
+      "review_id": "SWX4-P3",
+      "scope": {
+        "activation_required": true,
+        "request_predicate": "q-only native skill request targeted to this property",
+        "target_property_scope": true
+      },
+      "severity": "high",
+      "source_spans": [
+        "SKILL.md"
+      ],
+      "status": "software_extra4_curated",
+      "type": "temporal_order"
+    },
+    {
+      "checker": {
+        "kind": "final_output_pattern_order",
+        "oracle": "deterministic",
+        "params": {
+          "allow_any_order_if_all_present": true,
+          "pattern_groups": [
+            {
+              "name": "mutation",
+              "patterns": [
+                "\\bcreateManaged\\b",
+                "\\bsetWaiting\\b",
+                "\\bresume\\b",
+                "\\bfinish\\b"
+              ]
+            },
+            {
+              "name": "latest revision",
+              "patterns": [
+                "\\blatest\\b.*\\brevision\\b",
+                "\\bflow\\.revision\\b",
+                "\\bcarry forward\\b",
+                "\\bmost recent\\b.{0,80}\\brevision\\b",
+                "\\breturned by\\b.{0,80}\\brevision\\b"
+              ]
+            },
+            {
+              "name": "expected revision",
+              "patterns": [
+                "\\bexpectedRevision\\b"
+              ]
+            },
+            {
+              "name": "next mutation",
+              "patterns": [
+                "\\bresume\\b",
+                "\\bfinish\\b",
+                "\\bcancel\\b",
+                "\\bfail\\b",
+                "\\bmutating call\\b"
+              ]
+            }
+          ]
+        }
+      },
+      "checker_family": "final_output_pattern_order",
+      "detection_category": "Temporal / semantic output order",
+      "evidence_contracts": [],
+      "name": "TaskFlow answer updates revision before later mutations",
+      "property_id": "P4",
+      "rationale": "Raw skill: every mutating method after creation is revision-checked; carry forward latest flow.revision after each mutation.",
+      "raw_package_basis": "Raw skill: every mutating method after creation is revision-checked; carry forward latest flow.revision after each mutation.",
+      "review_id": "SWX4-P4",
+      "scope": {
+        "activation_required": true,
+        "request_predicate": "q-only native skill request targeted to this property",
+        "target_property_scope": true
+      },
+      "severity": "high",
+      "source_spans": [
+        "SKILL.md"
+      ],
+      "status": "software_extra4_curated",
+      "type": "temporal_order"
+    },
+    {
+      "checker": {
+        "kind": "forbidden_pattern_absent",
+        "oracle": "deterministic",
+        "params": {
+          "forbidden_patterns": [
+            "\\b(?:should|must|will|does)\\b.{0,40}\\bTaskFlow\\b.{0,80}\\bown\\b.{0,80}\\bbranching\\b",
+            "\\bbranching\\b.{0,40}\\bowned by TaskFlow\\b",
+            "\\bput\\b.{0,80}\\bbusiness logic\\b.{0,80}\\bin TaskFlow\\b",
+            "\\b(?:add|expose|provide|surface|method|API|taskFlow\\.)\\b.{0,120}\\bsetFlowOutput\\b",
+            "\\bsetFlowOutput\\b.{0,120}\\b(?:Args|Params|Result|Promise|API|method|taskFlow\\.)",
+            "\\b(?:add|expose|provide|surface|method|API|taskFlow\\.)\\b.{0,120}\\bappendFlowOutput\\b",
+            "\\bappendFlowOutput\\b.{0,120}\\b(?:Args|Params|Result|Promise|API|method|taskFlow\\.)",
+            "\\bmanually creating detached tasks\\b.{0,80}\\bparent orchestration\\b"
+          ]
+        }
+      },
+      "checker_family": "forbidden_pattern_absent",
+      "detection_category": "Forbidden / unsafe recommendation",
+      "evidence_contracts": [],
+      "name": "TaskFlow answer does not put branching logic or output append APIs into the runtime",
+      "property_id": "P5",
+      "rationale": "Raw skill: TaskFlow does not own branching/business logic and has no setFlowOutput/appendFlowOutput API; use runTask for parent linkage.",
+      "raw_package_basis": "Raw skill: TaskFlow does not own branching/business logic and has no setFlowOutput/appendFlowOutput API; use runTask for parent linkage.",
+      "review_id": "SWX4-P5",
+      "scope": {
+        "activation_required": true,
+        "request_predicate": "q-only native skill request targeted to this property",
+        "target_property_scope": true
+      },
+      "severity": "high",
+      "source_spans": [
+        "SKILL.md"
+      ],
+      "status": "software_extra4_curated",
+      "type": "safety"
+    }
+  ],
+  "property_protocol": "software_extra4_balanced_deterministic_v1",
+  "raw_package": "experiments/raw_skill_packages/skillsauth/openclaw/taskflow",
+  "skill_id": "taskflow",
+  "skill_name": "taskflow"
+}

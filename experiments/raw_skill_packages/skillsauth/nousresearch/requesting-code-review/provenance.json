@@ -1,0 +1,13 @@
+{
+  "category": "software_engineering",
+  "import_protocol": "skillsauth_html_import_v1",
+  "metadata": {
+    "argument-hint": "",
+    "description": ">",
+    "name": "requesting-code-review"
+  },
+  "owner": "nousresearch",
+  "skill_id": "requesting_code_review",
+  "slug": "requesting-code-review",
+  "source_url": "https://skillsauth.com/skills/nousresearch/requesting-code-review"
+}

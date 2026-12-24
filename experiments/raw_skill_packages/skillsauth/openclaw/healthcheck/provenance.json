@@ -1,0 +1,13 @@
+{
+  "category": "software",
+  "import_protocol": "skillsauth_html_import_v1",
+  "metadata": {
+    "argument-hint": "",
+    "description": "Host security hardening and risk-tolerance configuration for OpenClaw deployments. Use when a user asks for security audits, firewall/SSH/update hardening, risk posture, exposure review, OpenClaw cron scheduling for periodic checks, or version status checks on a machine running OpenClaw (laptop, workstation, Pi, VPS).",
+    "name": "healthcheck"
+  },
+  "owner": "openclaw",
+  "skill_id": "healthcheck",
+  "slug": "healthcheck",
+  "source_url": "https://skillsauth.com/skills/openclaw/healthcheck"
+}

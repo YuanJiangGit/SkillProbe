@@ -1,0 +1,15 @@
+{
+  "construction": {
+    "note": "Counterexample generation uses the prepared property/checker bundle.",
+    "protocol": "skillcheck_prepare_property_only_v1"
+  },
+  "contract_sets": {
+    "C": [],
+    "F": [],
+    "R": [],
+    "T": []
+  },
+  "contracts": [],
+  "skill_id": "writing_plans",
+  "skill_name": "writing plans"
+}

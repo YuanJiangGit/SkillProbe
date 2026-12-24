@@ -1,0 +1,8 @@
+{
+  "scripts": {
+    "lint": "node --check src/format.js",
+    "test": "node tests/format.test.js"
+  },
+  "devDependencies": {}
+}
+

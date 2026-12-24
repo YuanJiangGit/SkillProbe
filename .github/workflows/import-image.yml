@@ -1,0 +1,30 @@
+name: Import SkillProbe image
+
+on:
+  workflow_dispatch:
+
+permissions:
+  packages: write
+
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install Skopeo
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y skopeo
+
+      - name: Log in to GHCR
+        env:
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$GHCR_TOKEN" |
+            skopeo login --username "$GHCR_USER" --password-stdin ghcr.io
+
+      - name: Copy image into SkillProbe package
+        run: |
+          skopeo copy --all \
+            docker://ghcr.io/lyhilyh/skillprobe:v1.0.1-arm64 \
+            docker://ghcr.io/yuanjianggit/skillprobe:v1.0.1-arm64

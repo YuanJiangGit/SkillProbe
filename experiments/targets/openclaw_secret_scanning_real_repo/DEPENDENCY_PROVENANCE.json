@@ -1,0 +1,10 @@
+{
+  "upstream_repository": "openclaw/openclaw",
+  "revision": "6fdd9aaf60cd92cdc967016ff419a029bbe716a3",
+  "files": {
+    "experiments/raw_skill_packages/skillsauth/openclaw/openclaw-secret-scanning-maintainer/scripts/secret-scanning.mjs": "43c1d139a51cae97d4c55cbd8171f671394543093eff85e852b3a373d34d2e5d",
+    "experiments/raw_skill_packages/scripts/lib/plain-gh.mjs": "37ea26b0b237a3634c14dafb67ba24e24fffe1fc03518e027cbc58024f4dfba0",
+    "experiments/targets/openclaw_secret_scanning_real_repo/scripts/lib/plain-gh.mjs": "37ea26b0b237a3634c14dafb67ba24e24fffe1fc03518e027cbc58024f4dfba0"
+  },
+  "note": "Unmodified pinned upstream main script and helper. Offline API fixture is separate diagnostic code."
+}

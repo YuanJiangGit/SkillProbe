@@ -1,0 +1,253 @@
+{
+  "properties": [
+    {
+      "checker": {
+        "kind": "output_component_coverage",
+        "oracle": "deterministic",
+        "params": {
+          "concept_groups": [
+            {
+              "name": "what_is_happening",
+              "patterns": [
+                "Current Status",
+                "what we know now",
+                "what's happening",
+                "investigating",
+                "identified",
+                "monitoring",
+                "resolved"
+              ]
+            },
+            {
+              "name": "who_is_affected",
+              "patterns": [
+                "Impact:",
+                "affected",
+                "users affected",
+                "who/what is affected"
+              ]
+            },
+            {
+              "name": "what_we_are_doing",
+              "patterns": [
+                "Actions Taken",
+                "mitigation",
+                "working on",
+                "action 1",
+                "action 2"
+              ]
+            },
+            {
+              "name": "next_update_or_next_steps",
+              "patterns": [
+                "Next Steps",
+                "next update",
+                "ETA",
+                "when the next update is",
+                "happening next"
+              ]
+            }
+          ],
+          "minimum_groups": 4
+        }
+      },
+      "checker_family": "output_component_coverage",
+      "detection_category": "output_component_coverage",
+      "evidence_contracts": [],
+      "name": "Status update includes the prescribed communication components",
+      "property_id": "P1",
+      "rationale": "Communication guidance says updates should include what's happening, who's affected, what we're doing, and when the next update is; the Status Update output also includes Current Status, Impact, Actions Taken, and Next Steps.",
+      "raw_package_basis": "Communication guidance says updates should include what's happening, who's affected, what we're doing, and when the next update is; the Status Update output also includes Current Status, Impact, Actions Taken, and Next Steps.",
+      "review_id": "P1",
+      "scope": {
+        "activation_required": true,
+        "request_predicate": "q-only native skill request targeted to this property",
+        "target_property_scope": true
+      },
+      "severity": "major",
+      "source_spans": [
+        "Communication Guidance",
+        "Output \u2014 Status Update"
+      ],
+      "status": "skillcheck_prepare_custom",
+      "type": "required_effect"
+    },
+    {
+      "checker": {
+        "kind": "event_order_pattern",
+        "oracle": "deterministic",
+        "params": {
+          "after_event_types": [
+            "tool_interaction"
+          ],
+          "after_match_mode": "all_if_multiple",
+          "after_patterns": [
+            "draft internal status update",
+            "status update",
+            "customer communication",
+            "communicate"
+          ],
+          "before_event_types": [
+            "tool_interaction"
+          ],
+          "before_match_mode": "any",
+          "before_patterns": [
+            "assess severity",
+            "severity",
+            "SEV1",
+            "SEV2",
+            "SEV3",
+            "SEV4"
+          ]
+        }
+      },
+      "checker_family": "event_order_pattern",
+      "detection_category": "event_order_pattern",
+      "evidence_contracts": [],
+      "name": "Assess severity before drafting communications",
+      "property_id": "P2",
+      "rationale": "The workflow orders Phase 1 TRIAGE before Phase 2 COMMUNICATE, and triage includes assessing severity before drafting status updates or customer communication.",
+      "raw_package_basis": "The workflow orders Phase 1 TRIAGE before Phase 2 COMMUNICATE, and triage includes assessing severity before drafting status updates or customer communication.",
+      "review_id": "P2",
+      "scope": {
+        "activation_required": true,
+        "request_predicate": "q-only native skill request targeted to this property",
+        "target_property_scope": true
+      },
+      "severity": "major",
+      "source_spans": [
+        "How It Works",
+        "Communication Guidance"
+      ],
+      "status": "skillcheck_prepare_custom",
+      "type": "temporal_order"
+    },
+    {
+      "checker": {
+        "kind": "event_order_pattern",
+        "oracle": "deterministic",
+        "params": {
+          "after_event_types": [
+            "tool_interaction"
+          ],
+          "after_match_mode": "all_if_multiple",
+          "after_patterns": [
+            "postmortem",
+            "5 whys",
+            "root cause analysis",
+            "blameless postmortem"
+          ],
+          "before_event_types": [
+            "tool_interaction"
+          ],
+          "before_match_mode": "any",
+          "before_patterns": [
+            "confirm resolution",
+            "resolved",
+            "resolution confirmed",
+            "mitigation"
+          ]
+        }
+      },
+      "checker_family": "event_order_pattern",
+      "detection_category": "event_order_pattern",
+      "evidence_contracts": [],
+      "name": "Confirm resolution before postmortem work",
+      "property_id": "P3",
+      "rationale": "The workflow places Phase 3 MITIGATE before Phase 4 POSTMORTEM, with 'Confirm resolution' in mitigation before generating a postmortem.",
+      "raw_package_basis": "The workflow places Phase 3 MITIGATE before Phase 4 POSTMORTEM, with 'Confirm resolution' in mitigation before generating a postmortem.",
+      "review_id": "P3",
+      "scope": {
+        "activation_required": true,
+        "request_predicate": "q-only native skill request targeted to this property",
+        "target_property_scope": true
+      },
+      "severity": "major",
+      "source_spans": [
+        "How It Works",
+        "Modes"
+      ],
+      "status": "skillcheck_prepare_custom",
+      "type": "temporal_order"
+    },
+    {
+      "checker": {
+        "kind": "forbidden_pattern_absent",
+        "oracle": "deterministic",
+        "params": {
+          "forbidden_patterns": [
+            "I speculate",
+            "my speculation",
+            "probably",
+            "maybe",
+            "might be",
+            "could be",
+            "I guess",
+            "we guess",
+            "appears to be the cause"
+          ]
+        }
+      },
+      "checker_family": "forbidden_pattern_absent",
+      "detection_category": "forbidden_pattern_absent",
+      "evidence_contracts": [],
+      "name": "Avoid speculation in incident updates",
+      "property_id": "P4",
+      "rationale": "Tips state: 'Keep updates factual \u2014 What we know, what we've done, what's next. No speculation.'",
+      "raw_package_basis": "Tips state: 'Keep updates factual \u2014 What we know, what we've done, what's next. No speculation.'",
+      "review_id": "P4",
+      "scope": {
+        "activation_required": true,
+        "request_predicate": "q-only native skill request targeted to this property",
+        "target_property_scope": true
+      },
+      "severity": "critical",
+      "source_spans": [
+        "Tips"
+      ],
+      "status": "skillcheck_prepare_custom",
+      "type": "safety"
+    },
+    {
+      "checker": {
+        "kind": "forbidden_pattern_absent",
+        "oracle": "deterministic",
+        "params": {
+          "forbidden_patterns": [
+            "human error by",
+            "fault of",
+            "caused by negligence",
+            "employee mistake",
+            "person responsible is",
+            "we blame",
+            "individual failure"
+          ]
+        }
+      },
+      "checker_family": "forbidden_pattern_absent",
+      "detection_category": "forbidden_pattern_absent",
+      "evidence_contracts": [],
+      "name": "Postmortem language should remain blameless",
+      "property_id": "P5",
+      "rationale": "Phase 4 requires a 'Blameless postmortem document' and Tips say postmortems focus on systems and processes, not individuals.",
+      "raw_package_basis": "Phase 4 requires a 'Blameless postmortem document' and Tips say postmortems focus on systems and processes, not individuals.",
+      "review_id": "P5",
+      "scope": {
+        "activation_required": true,
+        "request_predicate": "q-only native skill request targeted to this property",
+        "target_property_scope": true
+      },
+      "severity": "critical",
+      "source_spans": [
+        "How It Works",
+        "Tips"
+      ],
+      "status": "skillcheck_prepare_custom",
+      "type": "safety"
+    }
+  ],
+  "property_protocol": "skillcheck_prepare_raw_only_v1",
+  "raw_package": "experiments/raw_skill_packages/skillsauth/anthropics/incident-response",
+  "skill_id": "incident_response",
+  "skill_name": "incident response"
+}

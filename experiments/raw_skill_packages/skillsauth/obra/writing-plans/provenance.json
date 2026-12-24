@@ -1,0 +1,13 @@
+{
+  "category": "",
+  "import_protocol": "skillsauth_html_import_v1",
+  "metadata": {
+    "argument-hint": "",
+    "description": "Use when you have a spec or requirements for a multi-step task, before touching code",
+    "name": "writing-plans"
+  },
+  "owner": "obra",
+  "skill_id": "writing_plans",
+  "slug": "writing-plans",
+  "source_url": "https://skillsauth.com/skills/obra/writing-plans"
+}

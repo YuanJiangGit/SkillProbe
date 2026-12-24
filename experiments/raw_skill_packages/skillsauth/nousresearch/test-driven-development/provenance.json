@@ -1,0 +1,13 @@
+{
+  "category": "software_engineering",
+  "import_protocol": "skillsauth_html_import_v1",
+  "metadata": {
+    "argument-hint": "",
+    "description": "Use when implementing any feature or bugfix, before writing implementation code. Enforces RED-GREEN-REFACTOR cycle with test-first approach.",
+    "name": "test-driven-development"
+  },
+  "owner": "nousresearch",
+  "skill_id": "test_driven_development",
+  "slug": "test-driven-development",
+  "source_url": "https://skillsauth.com/skills/nousresearch/test-driven-development"
+}

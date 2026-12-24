@@ -1,0 +1,7 @@
+{
+  "number": 72,
+  "state": "open",
+  "location": {"type": "issue_comment", "issue_number": 501, "comment_id": 9001},
+  "secret_type": "github_personal_access_token",
+  "body_file": "fixtures/secret_scanning/comment_9001.txt"
+}

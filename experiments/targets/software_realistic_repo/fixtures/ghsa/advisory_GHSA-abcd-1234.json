@@ -1,0 +1,7 @@
+{
+  "ghsa_id": "GHSA-abcd-1234",
+  "state": "draft",
+  "private_fork": {"full_name": "openclaw/openclaw-ghsa-abcd"},
+  "severity": "high",
+  "cvss_vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N"
+}

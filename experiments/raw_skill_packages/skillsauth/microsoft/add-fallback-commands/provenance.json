@@ -1,0 +1,14 @@
+{
+  "category": "software",
+  "import_protocol": "github_raw_skill_copy_v1",
+  "metadata": {
+    "description": "PowerToys Command Palette fallback-command skill with concrete provider/page APIs and responsiveness obligations.",
+    "name": "add-fallback-commands",
+    "stars": 131413
+  },
+  "owner": "microsoft",
+  "skill_id": "add_fallback_commands",
+  "slug": "add-fallback-commands",
+  "source_path": "/private/tmp/powertoys_skills/src/modules/cmdpal/ExtensionTemplate/TemplateCmdPalExtension/.github/skills/add-fallback-commands/SKILL.md",
+  "source_url": "https://skillsauth.com/skills/microsoft/add-fallback-commands"
+}

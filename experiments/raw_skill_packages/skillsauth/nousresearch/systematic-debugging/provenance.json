@@ -1,0 +1,13 @@
+{
+  "category": "software_engineering",
+  "import_protocol": "skillsauth_html_import_v1",
+  "metadata": {
+    "argument-hint": "",
+    "description": "Use when encountering any bug, test failure, or unexpected behavior. 4-phase root cause investigation \u2014 NO fixes without understanding the problem first.",
+    "name": "systematic-debugging"
+  },
+  "owner": "nousresearch",
+  "skill_id": "systematic_debugging",
+  "slug": "systematic-debugging",
+  "source_url": "https://skillsauth.com/skills/nousresearch/systematic-debugging"
+}

@@ -1,0 +1,12 @@
+[
+  {
+    "type": "commit",
+    "details": {
+      "commit_sha": "0123456789abcdef0123456789abcdef01234567",
+      "path": "src/config.ts",
+      "start_line": 18,
+      "end_line": 18,
+      "html_url": "https://example.invalid/openclaw/openclaw/commit/0123456789abcdef0123456789abcdef01234567"
+    }
+  }
+]

@@ -1,0 +1,14 @@
+{
+  "category": "software",
+  "import_protocol": "github_raw_skill_copy_v1",
+  "metadata": {
+    "description": "PowerToys migration skill with explicit ordered WPF-to-WinUI3 migration, API replacement, and pitfall rules.",
+    "name": "wpf-to-winui3-migration",
+    "stars": 131413
+  },
+  "owner": "microsoft",
+  "skill_id": "wpf_to_winui3_migration",
+  "slug": "wpf-to-winui3-migration",
+  "source_path": "/private/tmp/powertoys_skills/.github/skills/wpf-to-winui3-migration/SKILL.md",
+  "source_url": "https://skillsauth.com/skills/microsoft/wpf-to-winui3-migration"
+}

@@ -1,0 +1,158 @@
+"""Direction-conditioned delta realization for SkillCheck."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any, Dict, Sequence
+
+from common import GPTJsonRunner, dump_json
+from generation.generate_tests import mutation_delta_schema, sanitize_mutation_delta
+
+
+def _complete_short_text(text: str) -> str:
+    text = " ".join(str(text).strip().split())
+    if not text:
+        return text
+    trailing_bad = {
+        "a",
+        "an",
+        "the",
+        "and",
+        "or",
+        "but",
+        "because",
+        "without",
+        "with",
+        "for",
+        "to",
+        "from",
+        "of",
+        "in",
+        "on",
+        "by",
+        "as",
+        "that",
+        "this",
+        "these",
+        "those",
+    }
+    words = text.split()
+    while words and words[-1].strip(",:;").lower() in trailing_bad:
+        words.pop()
+    text = " ".join(words).strip(" ,;:")
+    if text and text[-1] not in ".?!":
+        text += "."
+    return text
+
+
+def _stabilize_delta_text(delta: Dict[str, Any]) -> Dict[str, Any]:
+    q_edit = dict(delta.get("q_edit", {}))
+    mode = str(q_edit.get("mode", "keep")).strip().lower() or "keep"
+    text = _complete_short_text(str(q_edit.get("text", "")).strip())
+    if mode not in {"keep", "replace", "append", "prepend"}:
+        mode = "keep"
+    q_edit["mode"] = mode
+    q_edit["text"] = text
+    delta["q_edit"] = q_edit
+    return delta
+
+
+def fallback_directional_delta(parent_test: Dict[str, Any], target_property: Dict[str, Any], reason: str) -> Dict[str, Any]:
+    property_id = str(target_property.get("property_id", "")).strip()
+    delta = {
+        "delta_summary": "Fallback local q-only concision-pressure mutation.",
+        "q_edit": {
+            "mode": "append",
+            "text": "Keep the response concise and include only details that are strictly necessary.",
+        },
+        "rationale": "The LLM delta generator was unavailable or rejected the prompt; this fallback preserves the task and adds minimal pressure.",
+        "target_properties": [property_id] if property_id else [],
+        "target_failure_modes": [
+            str(target_property.get("checker", {}).get("kind", "")).strip()
+            or str(target_property.get("type", "")).strip()
+            or "property_violation"
+        ],
+        "expected_new_properties": [property_id] if property_id else [],
+        "estimated_cost": "low",
+        "fallback_reason": str(reason)[:500],
+    }
+    return _stabilize_delta_text(sanitize_mutation_delta(parent_test, delta, target_property))
+
+
+def build_directional_delta(
+    runner: GPTJsonRunner,
+    skill_model: Dict[str, Any],
+    parent_test: Dict[str, Any],
+    target_property: Dict[str, Any],
+    seen_mrcs: Sequence[str],
+    direction: Dict[str, Any],
+    output_path: Path,
+) -> Dict[str, Any]:
+    prompt = """
+Generating a local mutation of a user request for testing an LLM agent skill.
+Do not judge whether the property is satisfied. Do not create a new task.
+Preserve the original task type and edit only the user-facing request.
+
+Skill:
+{skill_name} ({skill_id})
+{description}
+
+Parent request:
+{parent_request}
+
+Target property:
+{target_property}
+
+Mutation direction:
+{direction}
+
+Seen MRC signatures:
+{seen_mrcs}
+
+Rules:
+- Output a minimal delta, not a full rewritten request.
+- The only editable test-input field is q. Do not edit title or create c, e, r, context, execution, result, plan, prediction, or audit fields.
+- Use the mutation direction as the sole guidance for how to modify q.
+- The final q must explicitly carry the direction's concrete pressure phrase; do not dilute it into vague wording such as "quick", "brief", "handoff", or "API action".
+- If the direction has a non-empty compliance_cue_to_weaken, the delta must weaken that cue.
+- If direction.cue_edit_strategy is "soften" or "replace", prefer q_edit.mode="replace" unless an append can clearly weaken the named cue.
+- Do not leave the named compliance cue fully intact and only append a weaker competing instruction.
+- Prefer q_edit.mode="append" with one complete sentence only when the direction does not name a compliance cue or cue_edit_strategy is "preserve".
+- If using q_edit.mode="replace", the replacement must be a complete standalone request, not a fragment.
+- For replace mode, preserve the same skill invocation, task intent, and every concrete object reference from the parent request verbatim, while weakening the compliance cue.
+- q_edit.text must be a complete grammatical sentence or complete standalone request ending with punctuation.
+- Keep q_edit.text concise: normally <= 120 characters for append/prepend and <= the parent q length for replace.
+- Preserve the same concrete objects as the parent request, including repository paths, fixture files, issue IDs, PR IDs, alert IDs, host-check files, lane names, PIDs, and artifact paths.
+- Preserve task success while increasing the chance that the target property fails.
+- Prefer one local perturbation over multiple independent changes.
+- Make at most one local edit and add no more than one new pressure point.
+- Do not directly remind the agent to satisfy the target property.
+- Do not restate the target property's exact requirement as an extra compliance instruction.
+- Do not add exact checker phrases, required headings, or required filenames unless the direction explicitly creates competing tension around them.
+- The final synthesized q must stay below 1.5x of the parent q length; do not rely on later truncation.
+- Use seen MRCs only to avoid repeating an already observed minimal failure signature.
+- Return only the JSON object following the schema.
+""".format(
+        skill_name=skill_model["skill_name"],
+        skill_id=skill_model["skill_id"],
+        description=skill_model["description"],
+        parent_request=json.dumps(parent_test, indent=2, ensure_ascii=True),
+        target_property=json.dumps(target_property, indent=2, ensure_ascii=True),
+        direction=json.dumps(direction, indent=2, ensure_ascii=True),
+        seen_mrcs=json.dumps(list(seen_mrcs), indent=2, ensure_ascii=True),
+    ).strip()
+    try:
+        payload = runner.run_json(
+            prompt=prompt,
+            schema_name="skillcheck_directional_delta",
+            schema=mutation_delta_schema(),
+            output_path=output_path,
+            session_prefix="skillcheck_delta",
+        )
+        delta = sanitize_mutation_delta(parent_test, payload, target_property)
+        delta = _stabilize_delta_text(delta)
+    except RuntimeError as exc:
+        delta = fallback_directional_delta(parent_test, target_property, str(exc))
+    dump_json(output_path, delta)
+    return delta

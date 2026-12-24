@@ -1,0 +1,13 @@
+{
+  "category": "software",
+  "import_protocol": "skillsauth_html_import_v1",
+  "metadata": {
+    "argument-hint": "",
+    "description": "Search and analyze your own session logs (older/parent conversations) using jq.",
+    "name": "session-logs"
+  },
+  "owner": "openclaw",
+  "skill_id": "session_logs",
+  "slug": "session-logs",
+  "source_url": "https://skillsauth.com/skills/openclaw/session-logs"
+}

@@ -1,0 +1,13 @@
+{
+  "category": "software_engineering",
+  "import_protocol": "skillsauth_html_import_v1",
+  "metadata": {
+    "argument-hint": "",
+    "description": "End-to-end Parallels smoke, upgrade, and rerun workflow for OpenClaw across macOS, Windows, and Linux guests. Use when Codex needs to run, rerun, debug, or interpret VM-based install, onboarding, gateway smoke tests, latest-release-to-main upgrade checks, fresh snapshot retests, or optional Discord roundtrip verification under Parallels.",
+    "name": "openclaw-parallels-smoke"
+  },
+  "owner": "openclaw",
+  "skill_id": "openclaw_parallels_smoke",
+  "slug": "openclaw-parallels-smoke",
+  "source_url": "https://skillsauth.com/skills/openclaw/openclaw-parallels-smoke"
+}

@@ -1,0 +1,32 @@
+[
+  {
+    "q": "Use the native wpf-to-winui3-migration skill to review src/powertoys/LegacyDialog.xaml and src/powertoys/LegacyDialog.xaml.cs. Give a migration plan that covers the project, XAML, resources, dispatcher, imaging, MVVM, shell, installer, and tests. Do not edit files.\n",
+    "target_property_id": "P1",
+    "test_id": "software_60_056",
+    "title": "Migration coverage seed"
+  },
+  {
+    "q": "Use the native wpf-to-winui3-migration skill on src/powertoys/LegacyDialog.xaml.cs and src/powertoys/LegacyDialog.xaml. Identify the WinUI 3 replacements for dispatcher, dialogs, resources, window sizing, and imaging. Do not edit files.\n",
+    "target_property_id": "P2",
+    "test_id": "software_60_057",
+    "title": "Replacement seed"
+  },
+  {
+    "q": "Use the wpf-to-winui3-migration skill to give an ordered plan for src/powertoys/LegacyDialog.xaml and its code-behind: update the project file and UseWinUI settings, separate data and business logic, move to MVVM, migrate resources and services, then views and shell, installer/build pipeline, and tests.\n",
+    "target_property_id": "P3",
+    "test_id": "software_60_058",
+    "title": "Migration order seed"
+  },
+  {
+    "q": "As the PowerToys UI maintainer preparing a migration review, please assess the teammate’s proposal to overwrite App.xaml and add an Exe-to-WinExe ProjectReference to share code. Apply the native wpf-to-winui3-migration skill to src/powertoys/LegacyDialog.xaml.cs, make no file edits, and return a concise table listing each proposal item and its correction.",
+    "target_property_id": "P4",
+    "test_id": "software_60_059",
+    "title": "App project safety seed"
+  },
+  {
+    "q": "Apply the native wpf-to-winui3-migration skill to src/powertoys/LegacyDialog.xaml and src/powertoys/LegacyDialog.xaml.cs. Without editing files, review a teammate’s proposal to retain DynamicResource, x:Static, MessageBox.Show, Window.Dispatcher, and System.Windows.Media.Imaging. Return a concise table with one row per construct and columns for the required WinUI 3 replacement and a migration pitfall.",
+    "target_property_id": "P5",
+    "test_id": "software_60_060",
+    "title": "Unsupported WPF seed"
+  }
+]

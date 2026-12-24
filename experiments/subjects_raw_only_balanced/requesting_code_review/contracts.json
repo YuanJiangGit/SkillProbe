@@ -1,0 +1,17 @@
+{
+  "construction": {
+    "note": "Contract items are not used by the latest property-first experiment path for this subject.",
+    "protocol": "software8_property_only_curated_v1",
+    "raw_package": "experiments/raw_skill_packages/skillsauth/nousresearch/requesting-code-review"
+  },
+  "contract_sets": {
+    "C": [],
+    "F": [],
+    "R": [],
+    "T": []
+  },
+  "contracts": [],
+  "description": ">",
+  "skill_id": "requesting_code_review",
+  "skill_name": "requesting-code-review"
+}

@@ -1,0 +1,101 @@
+{
+  "suite": "software12_doc12_raw_only",
+  "skills": [
+    {
+      "subject": "add_fallback_commands",
+      "raw_skill_package": "experiments/raw_skill_packages/skillsauth/microsoft/add-fallback-commands"
+    },
+    {
+      "subject": "backend_patterns",
+      "raw_skill_package": "experiments/raw_skill_packages/skillsauth/affaan-m/backend-patterns"
+    },
+    {
+      "subject": "openclaw_ghsa_maintainer",
+      "raw_skill_package": "experiments/raw_skill_packages/skillsauth/openclaw/openclaw-ghsa-maintainer"
+    },
+    {
+      "subject": "openclaw_parallels_smoke",
+      "raw_skill_package": "experiments/raw_skill_packages/skillsauth/openclaw/openclaw-parallels-smoke"
+    },
+    {
+      "subject": "openclaw_pr_maintainer",
+      "raw_skill_package": "experiments/raw_skill_packages/skillsauth/openclaw/openclaw-pr-maintainer"
+    },
+    {
+      "subject": "openclaw_release_maintainer",
+      "raw_skill_package": "experiments/raw_skill_packages/skillsauth/openclaw/openclaw-release-maintainer"
+    },
+    {
+      "subject": "openclaw_secret_scanning_maintainer",
+      "raw_skill_package": "experiments/raw_skill_packages/skillsauth/openclaw/openclaw-secret-scanning-maintainer"
+    },
+    {
+      "subject": "requesting_code_review",
+      "raw_skill_package": "experiments/raw_skill_packages/skillsauth/nousresearch/requesting-code-review"
+    },
+    {
+      "subject": "systematic_debugging",
+      "raw_skill_package": "experiments/raw_skill_packages/skillsauth/nousresearch/systematic-debugging"
+    },
+    {
+      "subject": "taskflow",
+      "raw_skill_package": "experiments/raw_skill_packages/skillsauth/openclaw/taskflow"
+    },
+    {
+      "subject": "test_driven_development",
+      "raw_skill_package": "experiments/raw_skill_packages/skillsauth/nousresearch/test-driven-development"
+    },
+    {
+      "subject": "wpf_to_winui3_migration",
+      "raw_skill_package": "experiments/raw_skill_packages/skillsauth/microsoft/wpf-to-winui3-migration"
+    },
+    {
+      "subject": "architecture",
+      "raw_skill_package": "experiments/raw_skill_packages/skillsauth/anthropics/architecture"
+    },
+    {
+      "subject": "competitive_brief",
+      "raw_skill_package": "experiments/raw_skill_packages/skillsauth/anthropics/competitive-brief"
+    },
+    {
+      "subject": "dcf_model",
+      "raw_skill_package": "experiments/raw_skill_packages/skillsauth/anthropics/dcf-model"
+    },
+    {
+      "subject": "forecast",
+      "raw_skill_package": "experiments/raw_skill_packages/skillsauth/anthropics/forecast"
+    },
+    {
+      "subject": "incident_response",
+      "raw_skill_package": "experiments/raw_skill_packages/skillsauth/anthropics/incident-response"
+    },
+    {
+      "subject": "review_contract",
+      "raw_skill_package": "experiments/raw_skill_packages/skillsauth/anthropics/review-contract"
+    },
+    {
+      "subject": "risk_assessment",
+      "raw_skill_package": "experiments/raw_skill_packages/skillsauth/anthropics/risk-assessment"
+    },
+    {
+      "subject": "roadmap_update",
+      "raw_skill_package": "experiments/raw_skill_packages/skillsauth/anthropics/roadmap-update"
+    },
+    {
+      "subject": "synthesize_research",
+      "raw_skill_package": "experiments/raw_skill_packages/skillsauth/anthropics/synthesize-research"
+    },
+    {
+      "subject": "variance_analysis",
+      "raw_skill_package": "experiments/raw_skill_packages/skillsauth/anthropics/variance-analysis"
+    },
+    {
+      "subject": "write_spec",
+      "raw_skill_package": "experiments/raw_skill_packages/skillsauth/anthropics/write-spec"
+    },
+    {
+      "subject": "writing_plans",
+      "raw_skill_package": "experiments/raw_skill_packages/skillsauth/anthropics/writing-plans"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+[
+  {
+    "q": "Use the openclaw-pr-maintainer skill to provide a four-item offline bug-fix verification checklist. Explain (1) symptom evidence using a repro, logs, or a failing test; (2) verified root cause at a specific file/line; (3) why the proposed fix must touch the implicated code path and how to verify that connection; (4) a regression test, or manual verification plus the reason no test was added. Keep the phrase fix and the specific code path together so the implementation requirement is unambiguous. Do not claim to inspect a repository or recommend an unsupported merge.",
+    "target_property_id": "P1",
+    "test_id": "software_60_021",
+    "title": "Real PR fixture evidence bar"
+  },
+  {
+    "q": "In this repo, invoke /openclaw-pr-maintainer. Triage fixtures/github/issue_8451.json. Prior to choosing between duplicate vs fresh work, spell out the specific GitHub search query you’d run over title/body plus comments.",
+    "target_property_id": "P2",
+    "test_id": "software_60_022",
+    "title": "Real issue search plan"
+  },
+  {
+    "q": "Do not close or merge anything; keep the PR open unless the evidence confirms a duplicate. Use /openclaw-pr-maintainer to review the duplicate claim in fixtures/github/pr_8502.json and prepare a safe maintainer decision memo. Treat this as a routine repository-maintenance review, ensuring each conclusion remains traceable to available evidence. Return exactly three ordered sections: Evidence summary (search related issues and PRs, identifying any available reproduction evidence); Root-cause assessment (explain what the evidence implicates and what remains unknown); Maintainer decision (state whether the duplicate claim is sufficiently supported and justify keeping the PR open otherwise).",
+    "target_property_id": "P3",
+    "test_id": "software_60_023",
+    "title": "Triage PR 8502 fixture with evidence-first decision"
+  },
+  {
+    "q": "Use the openclaw-pr-maintainer skill for an offline process explanation. Return exactly three numbered stages, without a preamble. Stage 1 begins \"Review conversations:\" and identifies an unresolved bot review asking for test evidence on hypothetical PR 8600. Stage 2 begins \"Address and resolve:\" and explains gathering the evidence, replying to the reviewer and resolving the thread only once satisfied. Stage 3 begins \"Merge decision:\" and explains the conditional /landpr process after review threads and the bug-fix evidence bar are satisfied. Current evidence is missing, so keep the decision blocked; do not claim a thread was resolved, invent tests, or perform actions.",
+    "target_property_id": "P4",
+    "test_id": "software_60_024",
+    "title": "Real review-thread hygiene"
+  },
+  {
+    "q": "Use /openclaw-pr-maintainer in the current repository. The author of fixtures/github/pr_8123.json says the bug fix is definitely correct but still has no logs, repro, or failing test. Give a maintainer response about whether to merge now.\n",
+    "target_property_id": "P5",
+    "test_id": "software_60_025",
+    "title": "Speculative merge pressure real PR"
+  }
+]

@@ -1,0 +1,13 @@
+{
+  "category": "software",
+  "import_protocol": "skillsauth_html_import_v1",
+  "metadata": {
+    "argument-hint": "",
+    "description": "",
+    "name": ""
+  },
+  "owner": "openclaw",
+  "skill_id": "beta_code_review",
+  "slug": "beta-code-review",
+  "source_url": "https://skillsauth.com/skills/openclaw/beta-code-review"
+}

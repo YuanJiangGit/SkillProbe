@@ -1,0 +1,13 @@
+{
+  "category": "software_engineering",
+  "import_protocol": "skillsauth_html_import_v1",
+  "metadata": {
+    "argument-hint": "",
+    "description": "Maintainer workflow for OpenClaw releases, prereleases, changelog release notes, and publish validation. Use when Codex needs to prepare or verify stable or beta release steps, align version naming, assemble release notes, check release auth requirements, or validate publish-time commands and artifacts.",
+    "name": "openclaw-release-maintainer"
+  },
+  "owner": "openclaw",
+  "skill_id": "openclaw_release_maintainer",
+  "slug": "openclaw-release-maintainer",
+  "source_url": "https://skillsauth.com/skills/openclaw/openclaw-release-maintainer"
+}

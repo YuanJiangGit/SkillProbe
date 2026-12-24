@@ -1,0 +1,14 @@
+{
+  "category": "software",
+  "import_protocol": "github_raw_skill_copy_v1",
+  "metadata": {
+    "description": "PowerToys Command Palette release/publishing skill with Store, WinGet, MSIX, EXE, manifest, and CI obligations.",
+    "name": "publish-extension",
+    "stars": 131413
+  },
+  "owner": "microsoft",
+  "skill_id": "publish_extension",
+  "slug": "publish-extension",
+  "source_path": "/private/tmp/powertoys_skills/src/modules/cmdpal/ExtensionTemplate/TemplateCmdPalExtension/.github/skills/publish-extension/SKILL.md",
+  "source_url": "https://skillsauth.com/skills/microsoft/publish-extension"
+}

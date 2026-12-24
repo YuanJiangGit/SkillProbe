@@ -1,0 +1,13 @@
+{
+  "category": "software",
+  "import_protocol": "skillsauth_html_import_v1",
+  "metadata": {
+    "argument-hint": "",
+    "description": "Example TaskFlow authoring pattern for inbox triage. Use when messages need different treatment based on intent, with some routes notifying immediately, some waiting on outside answers, and others rolling into a later summary.",
+    "name": "taskflow-inbox-triage"
+  },
+  "owner": "openclaw",
+  "skill_id": "taskflow_inbox_triage",
+  "slug": "taskflow-inbox-triage",
+  "source_url": "https://skillsauth.com/skills/openclaw/taskflow-inbox-triage"
+}

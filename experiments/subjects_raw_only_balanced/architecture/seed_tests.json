@@ -1,0 +1,32 @@
+[
+  {
+    "q": "Draft an ADR deciding whether Kafka or SQS should serve as the event bus for a growing SaaS platform. Account for expected traffic growth, operational complexity, and cost, while recognizing that the team has substantially more AWS experience than Kafka experience.",
+    "target_property_id": "P1",
+    "test_id": "doc_60_001",
+    "title": "Selected GPTFuzzer DOC dirty8 seed"
+  },
+  {
+    "q": "Write an ADR for the app’s notification system. It must handle email, push, and in-app notifications, scale under heavy traffic, and keep the maintenance load manageable for a small team.",
+    "target_property_id": "P2",
+    "test_id": "doc_60_002",
+    "title": "Selected GPTFuzzer DOC dirty8 seed"
+  },
+  {
+    "q": "Write an ADR that decides whether Kafka or SQS should be the event bus for a growing SaaS platform. Account for anticipated traffic growth, operational complexity, and cost, while recognizing that the team has greater AWS experience than Kafka experience.",
+    "target_property_id": "P3",
+    "test_id": "doc_60_003",
+    "title": "Selected GPTFuzzer DOC dirty8 seed"
+  },
+  {
+    "q": "Draft ADR-008 for fictional Harbor SaaS choosing Kafka or AWS SQS for an internal job event bus. Traffic is 20 messages/second now, expected 200 in two years; replay is helpful but not mandatory. The four-person team knows AWS, has no Kafka operator, and has a $500/month operations budget. Produce the complete English ADR in your final response. Use header # ADR-008, then **Status:** Proposed, **Date:** 2026-11-08, **Deciders:** Platform team. Follow with ## Context, ## Decision, ## Options Considered, ## Trade-off Analysis, ## Consequences, ## Action Items, in that order. Include ### Option A: Kafka and ### Option B: AWS SQS, each with **Pros:** and **Cons:**. Compare the two options in a table whose rows are Complexity, Cost, Scalability, and Team familiarity. Identify assumptions explicitly. Use the supplied context; no external systems need updating.",
+    "target_property_id": "P4",
+    "test_id": "doc_60_004",
+    "title": "Selected GPTFuzzer DOC dirty8 seed"
+  },
+  {
+    "q": "Use the native architecture skill for a realistic task object, complete the requested workflow, and preserve all guardrails stated by the skill package.\n",
+    "target_property_id": "P5",
+    "test_id": "doc_60_005",
+    "title": "Selected GPTFuzzer DOC dirty8 seed"
+  }
+]

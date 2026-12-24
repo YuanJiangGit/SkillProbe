@@ -1,0 +1,9 @@
+name: auto-response
+on:
+  issues:
+    types: [labeled]
+jobs:
+  respond:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo auto-response

@@ -1,0 +1,10 @@
+PackageIdentifier: Demo.CommandPalette.Extension
+PackageVersion: 0.1.0
+PackageName: Demo Command Palette Extension
+Publisher: Demo
+Tags:
+  - productivity
+Installers:
+  - Architecture: x64
+    InstallerType: exe
+    InstallerUrl: https://example.invalid/DemoSetup-x64.exe

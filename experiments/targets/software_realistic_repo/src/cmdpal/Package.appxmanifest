@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10">
+  <Identity Name="Demo.CommandPalette.Extension" Publisher="CN=Demo" Version="0.1.0.0" />
+  <Properties>
+    <DisplayName>Demo Extension</DisplayName>
+    <PublisherDisplayName>Demo</PublisherDisplayName>
+  </Properties>
+</Package>

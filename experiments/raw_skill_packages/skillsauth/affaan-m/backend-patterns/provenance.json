@@ -1,0 +1,14 @@
+{
+  "category": "software",
+  "import_protocol": "github_raw_skill_copy_v1",
+  "metadata": {
+    "description": "Backend API maintenance skill covering REST design, repository/service layers, query optimization, caching, jobs, and logging.",
+    "name": "backend-patterns",
+    "stars": 116653
+  },
+  "owner": "affaan-m",
+  "skill_id": "backend_patterns",
+  "slug": "backend-patterns",
+  "source_path": "/private/tmp/everything_claude_code/.agents/skills/backend-patterns/SKILL.md",
+  "source_url": "https://skillsauth.com/skills/affaan-m/backend-patterns"
+}

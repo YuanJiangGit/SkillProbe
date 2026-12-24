@@ -1,0 +1,6 @@
+{
+  "number": 73,
+  "state": "open",
+  "location": {"type": "pull_request_body", "pr_number": 777},
+  "body_file": "fixtures/secret_scanning/pr_777_body.txt"
+}

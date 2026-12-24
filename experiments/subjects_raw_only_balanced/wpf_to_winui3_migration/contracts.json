@@ -1,0 +1,17 @@
+{
+  "construction": {
+    "note": "Contract items are not used by the latest property-first experiment path for this subject.",
+    "protocol": "software_new4_property_only_curated_v1",
+    "raw_package": "experiments/raw_skill_packages/skillsauth/microsoft/wpf-to-winui3-migration"
+  },
+  "contract_sets": {
+    "C": [],
+    "F": [],
+    "R": [],
+    "T": []
+  },
+  "contracts": [],
+  "description": "PowerToys migration skill with explicit ordered WPF-to-WinUI3 migration, API replacement, and pitfall rules.",
+  "skill_id": "wpf_to_winui3_migration",
+  "skill_name": "wpf-to-winui3-migration"
+}

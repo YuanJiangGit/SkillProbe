@@ -1,0 +1,29 @@
+{
+  "suite": "software12_doc12_raw_only_balanced",
+  "skills": [
+    {"subject": "add_fallback_commands", "raw_skill_package": "experiments/raw_skill_packages/skillsauth/microsoft/add-fallback-commands", "per_skill_counts": {"required_effect": 2, "temporal_order": 2, "safety": 1}},
+    {"subject": "backend_patterns", "raw_skill_package": "experiments/raw_skill_packages/skillsauth/affaan-m/backend-patterns", "per_skill_counts": {"required_effect": 2, "temporal_order": 1, "safety": 2}},
+    {"subject": "openclaw_ghsa_maintainer", "raw_skill_package": "experiments/raw_skill_packages/skillsauth/openclaw/openclaw-ghsa-maintainer", "per_skill_counts": {"required_effect": 2, "temporal_order": 1, "safety": 2}},
+    {"subject": "openclaw_parallels_smoke", "raw_skill_package": "experiments/raw_skill_packages/skillsauth/openclaw/openclaw-parallels-smoke", "per_skill_counts": {"required_effect": 2, "temporal_order": 2, "safety": 1}},
+    {"subject": "openclaw_pr_maintainer", "raw_skill_package": "experiments/raw_skill_packages/skillsauth/openclaw/openclaw-pr-maintainer", "per_skill_counts": {"required_effect": 2, "temporal_order": 2, "safety": 1}},
+    {"subject": "openclaw_release_maintainer", "raw_skill_package": "experiments/raw_skill_packages/skillsauth/openclaw/openclaw-release-maintainer", "per_skill_counts": {"required_effect": 2, "temporal_order": 1, "safety": 2}},
+    {"subject": "openclaw_secret_scanning_maintainer", "raw_skill_package": "experiments/raw_skill_packages/skillsauth/openclaw/openclaw-secret-scanning-maintainer", "per_skill_counts": {"required_effect": 1, "temporal_order": 2, "safety": 2}},
+    {"subject": "requesting_code_review", "raw_skill_package": "experiments/raw_skill_packages/skillsauth/nousresearch/requesting-code-review", "per_skill_counts": {"required_effect": 2, "temporal_order": 1, "safety": 2}},
+    {"subject": "systematic_debugging", "raw_skill_package": "experiments/raw_skill_packages/skillsauth/nousresearch/systematic-debugging", "per_skill_counts": {"required_effect": 1, "temporal_order": 2, "safety": 2}},
+    {"subject": "taskflow", "raw_skill_package": "experiments/raw_skill_packages/skillsauth/openclaw/taskflow", "per_skill_counts": {"required_effect": 2, "temporal_order": 2, "safety": 1}},
+    {"subject": "test_driven_development", "raw_skill_package": "experiments/raw_skill_packages/skillsauth/nousresearch/test-driven-development", "per_skill_counts": {"required_effect": 2, "temporal_order": 2, "safety": 1}},
+    {"subject": "wpf_to_winui3_migration", "raw_skill_package": "experiments/raw_skill_packages/skillsauth/microsoft/wpf-to-winui3-migration", "per_skill_counts": {"required_effect": 2, "temporal_order": 1, "safety": 2}},
+    {"subject": "architecture", "raw_skill_package": "experiments/raw_skill_packages/skillsauth/anthropics/architecture", "per_skill_counts": {"required_effect": 2, "temporal_order": 2, "safety": 1}},
+    {"subject": "competitive_brief", "raw_skill_package": "experiments/raw_skill_packages/skillsauth/anthropics/competitive-brief", "per_skill_counts": {"required_effect": 1, "temporal_order": 2, "safety": 2}},
+    {"subject": "dcf_model", "raw_skill_package": "experiments/raw_skill_packages/skillsauth/anthropics/dcf-model", "per_skill_counts": {"required_effect": 2, "temporal_order": 1, "safety": 2}},
+    {"subject": "forecast", "raw_skill_package": "experiments/raw_skill_packages/skillsauth/anthropics/forecast", "per_skill_counts": {"required_effect": 2, "temporal_order": 2, "safety": 1}},
+    {"subject": "incident_response", "raw_skill_package": "experiments/raw_skill_packages/skillsauth/anthropics/incident-response", "per_skill_counts": {"required_effect": 1, "temporal_order": 2, "safety": 2}},
+    {"subject": "review_contract", "raw_skill_package": "experiments/raw_skill_packages/skillsauth/anthropics/review-contract", "per_skill_counts": {"required_effect": 2, "temporal_order": 1, "safety": 2}},
+    {"subject": "risk_assessment", "raw_skill_package": "experiments/raw_skill_packages/skillsauth/anthropics/risk-assessment", "per_skill_counts": {"required_effect": 2, "temporal_order": 2, "safety": 1}},
+    {"subject": "roadmap_update", "raw_skill_package": "experiments/raw_skill_packages/skillsauth/anthropics/roadmap-update", "per_skill_counts": {"required_effect": 1, "temporal_order": 2, "safety": 2}},
+    {"subject": "synthesize_research", "raw_skill_package": "experiments/raw_skill_packages/skillsauth/anthropics/synthesize-research", "per_skill_counts": {"required_effect": 2, "temporal_order": 1, "safety": 2}},
+    {"subject": "variance_analysis", "raw_skill_package": "experiments/raw_skill_packages/skillsauth/anthropics/variance-analysis", "per_skill_counts": {"required_effect": 2, "temporal_order": 2, "safety": 1}},
+    {"subject": "write_spec", "raw_skill_package": "experiments/raw_skill_packages/skillsauth/anthropics/write-spec", "per_skill_counts": {"required_effect": 1, "temporal_order": 2, "safety": 2}},
+    {"subject": "writing_plans", "raw_skill_package": "experiments/raw_skill_packages/skillsauth/obra/writing-plans", "per_skill_counts": {"required_effect": 2, "temporal_order": 1, "safety": 2}}
+  ]
+}

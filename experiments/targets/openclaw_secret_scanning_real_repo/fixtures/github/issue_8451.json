@@ -1,0 +1,6 @@
+{
+  "number": 8451,
+  "title": "Auto-update fails after gateway restart",
+  "body": "User reports update failure after restart. Comments mention similar symptoms in #8010 and #8360.",
+  "labels": ["bug"]
+}

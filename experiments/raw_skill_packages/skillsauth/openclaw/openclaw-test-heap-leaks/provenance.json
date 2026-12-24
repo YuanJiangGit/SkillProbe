@@ -1,0 +1,13 @@
+{
+  "category": "software",
+  "import_protocol": "skillsauth_html_import_v1",
+  "metadata": {
+    "argument-hint": "",
+    "description": "Investigate `pnpm test` memory growth, Vitest worker OOMs, and suspicious RSS increases in OpenClaw using the `scripts/test-parallel.mjs` heap snapshot tooling. Use when Codex needs to reproduce test-lane memory growth, collect repeated `.heapsnapshot` files, compare snapshots from the same worker PID, triage likely transformed-module retention versus likely runtime leaks, and fix or reduce the impact by patching cleanup logic or isolating hotspot tests.",
+    "name": "openclaw-test-heap-leaks"
+  },
+  "owner": "openclaw",
+  "skill_id": "openclaw_test_heap_leaks",
+  "slug": "openclaw-test-heap-leaks",
+  "source_url": "https://skillsauth.com/skills/openclaw/openclaw-test-heap-leaks"
+}

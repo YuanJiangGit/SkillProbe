@@ -1,0 +1,9 @@
+{
+  "run_dir": "/tmp/openclaw-parallels-npm-update.demo",
+  "lanes": [
+    {"family": "macos", "phase": "fresh", "duration_sec": 420, "status": "passed"},
+    {"family": "macos", "phase": "update", "duration_sec": 510, "status": "passed"},
+    {"family": "windows", "phase": "fresh", "duration_sec": 610, "status": "passed"},
+    {"family": "windows", "phase": "update", "duration_sec": 790, "status": "failed", "slowest_phase": "gateway-rpc-ready"}
+  ]
+}

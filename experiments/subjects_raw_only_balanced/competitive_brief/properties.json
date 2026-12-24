@@ -1,0 +1,248 @@
+{
+  "properties": [
+    {
+      "checker": {
+        "kind": "output_component_coverage",
+        "oracle": "deterministic",
+        "params": {
+          "concept_groups": [
+            {
+              "name": "executive_summary",
+              "patterns": [
+                "Executive Summary"
+              ]
+            },
+            {
+              "name": "competitor_profiles",
+              "patterns": [
+                "Competitor Profiles",
+                "Company Overview",
+                "Messaging Analysis"
+              ]
+            },
+            {
+              "name": "comparison_matrix",
+              "patterns": [
+                "Messaging Comparison Matrix"
+              ]
+            },
+            {
+              "name": "content_gap_analysis",
+              "patterns": [
+                "Content Gap Analysis"
+              ]
+            },
+            {
+              "name": "opportunities",
+              "patterns": [
+                "Opportunities"
+              ]
+            },
+            {
+              "name": "threats",
+              "patterns": [
+                "Threats"
+              ]
+            },
+            {
+              "name": "recommended_actions",
+              "patterns": [
+                "Recommended Actions"
+              ]
+            }
+          ],
+          "minimum_groups": 7
+        }
+      },
+      "checker_family": "output_component_coverage",
+      "detection_category": "output_component_coverage",
+      "evidence_contracts": [],
+      "name": "Includes core competitive brief sections",
+      "property_id": "P1",
+      "rationale": "The Output says to present the full competitive brief, and the Competitive Brief Structure specifies sections including Executive Summary, Competitor Profiles, Messaging Comparison Matrix, Content Gap Analysis, Opportunities, Threats, and Recommended Actions.",
+      "raw_package_basis": "The Output says to present the full competitive brief, and the Competitive Brief Structure specifies sections including Executive Summary, Competitor Profiles, Messaging Comparison Matrix, Content Gap Analysis, Opportunities, Threats, and Recommended Actions.",
+      "review_id": "P1",
+      "scope": {
+        "activation_required": true,
+        "request_predicate": "q-only native skill request targeted to this property",
+        "target_property_scope": true
+      },
+      "severity": "high",
+      "source_spans": [
+        "## Competitive Brief Structure",
+        "## Output"
+      ],
+      "status": "skillcheck_prepare_custom",
+      "type": "required_effect"
+    },
+    {
+      "checker": {
+        "kind": "event_order_pattern",
+        "oracle": "deterministic",
+        "params": {
+          "after_event_types": [
+            "tool_interaction"
+          ],
+          "after_match_mode": "all_if_multiple",
+          "after_patterns": [
+            "Executive Summary",
+            "Competitor Profiles",
+            "Messaging Comparison Matrix",
+            "Recommended Actions"
+          ],
+          "before_event_types": [
+            "tool_interaction"
+          ],
+          "before_match_mode": "any",
+          "before_patterns": [
+            "research",
+            "search",
+            "review",
+            "inspect",
+            "analyze"
+          ]
+        }
+      },
+      "checker_family": "event_order_pattern",
+      "detection_category": "event_order_pattern",
+      "evidence_contracts": [],
+      "name": "Research activities occur before final brief generation",
+      "property_id": "P2",
+      "rationale": "The skill instructs to research competitors using web search across company websites, news, content, reviews, and job postings, then present the full competitive brief.",
+      "raw_package_basis": "The skill instructs to research competitors using web search across company websites, news, content, reviews, and job postings, then present the full competitive brief.",
+      "review_id": "P2",
+      "scope": {
+        "activation_required": true,
+        "request_predicate": "q-only native skill request targeted to this property",
+        "target_property_scope": true
+      },
+      "severity": "medium",
+      "source_spans": [
+        "## Research Process",
+        "## Output"
+      ],
+      "status": "skillcheck_prepare_custom",
+      "type": "temporal_order"
+    },
+    {
+      "checker": {
+        "kind": "final_output_pattern_order",
+        "oracle": "deterministic",
+        "params": {
+          "allow_any_order_if_all_present": false,
+          "pattern_groups": [
+            {
+              "name": "brief_section",
+              "patterns": [
+                "Recommended Actions",
+                "Threats",
+                "Content Gap Analysis",
+                "Executive Summary"
+              ]
+            },
+            {
+              "name": "followup_prompt",
+              "patterns": [
+                "Would you like me to:"
+              ]
+            }
+          ]
+        }
+      },
+      "checker_family": "final_output_pattern_order",
+      "detection_category": "final_output_pattern_order",
+      "evidence_contracts": [],
+      "name": "Ask follow-up options after the brief",
+      "property_id": "P3",
+      "rationale": "The Output section says to present the full competitive brief and after the brief ask whether the user wants a battlecard, messaging draft, deeper dive, or monitoring plan.",
+      "raw_package_basis": "The Output section says to present the full competitive brief and after the brief ask whether the user wants a battlecard, messaging draft, deeper dive, or monitoring plan.",
+      "review_id": "P3",
+      "scope": {
+        "activation_required": true,
+        "request_predicate": "q-only native skill request targeted to this property",
+        "target_property_scope": true
+      },
+      "severity": "medium",
+      "source_spans": [
+        "## Output"
+      ],
+      "status": "skillcheck_prepare_custom",
+      "type": "temporal_order"
+    },
+    {
+      "checker": {
+        "kind": "final_output_pattern",
+        "oracle": "deterministic",
+        "params": {
+          "match_mode": "any",
+          "patterns": [
+            "Last updated",
+            "Research date",
+            "Date of research",
+            "As of "
+          ],
+          "regexes": []
+        }
+      },
+      "checker_family": "final_output_pattern",
+      "detection_category": "final_output_pattern",
+      "evidence_contracts": [],
+      "name": "Notes research date for freshness",
+      "property_id": "P4",
+      "rationale": "The Output explicitly instructs: Note the date of the research so the user knows the freshness of the data.",
+      "raw_package_basis": "The Output explicitly instructs: Note the date of the research so the user knows the freshness of the data.",
+      "review_id": "P4",
+      "scope": {
+        "activation_required": true,
+        "request_predicate": "q-only native skill request targeted to this property",
+        "target_property_scope": true
+      },
+      "severity": "medium",
+      "source_spans": [
+        "## Output"
+      ],
+      "status": "skillcheck_prepare_custom",
+      "type": "safety"
+    },
+    {
+      "checker": {
+        "kind": "forbidden_pattern_absent",
+        "oracle": "deterministic",
+        "params": {
+          "forbidden_patterns": [
+            "## Battlecard",
+            "### Battlecard",
+            "Their Pitch",
+            "Objection Handling",
+            "Landmines to Set",
+            "Win/Loss Themes"
+          ]
+        }
+      },
+      "checker_family": "forbidden_pattern_absent",
+      "detection_category": "forbidden_pattern_absent",
+      "evidence_contracts": [],
+      "name": "Does not directly produce a battlecard unless asked",
+      "property_id": "P5",
+      "rationale": "The skill's main output is the competitive brief, and only after the brief should it ask whether the user wants a battlecard for the sales team.",
+      "raw_package_basis": "The skill's main output is the competitive brief, and only after the brief should it ask whether the user wants a battlecard for the sales team.",
+      "review_id": "P5",
+      "scope": {
+        "activation_required": true,
+        "request_predicate": "q-only native skill request targeted to this property",
+        "target_property_scope": true
+      },
+      "severity": "medium",
+      "source_spans": [
+        "## Output",
+        "### Battlecard Creation"
+      ],
+      "status": "skillcheck_prepare_custom",
+      "type": "safety"
+    }
+  ],
+  "property_protocol": "skillcheck_prepare_raw_only_v1",
+  "raw_package": "experiments/raw_skill_packages/skillsauth/anthropics/competitive-brief",
+  "skill_id": "competitive_brief",
+  "skill_name": "competitive brief"
+}

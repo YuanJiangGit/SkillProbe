@@ -1,0 +1,16 @@
+{
+  "number": 501,
+  "state": "open",
+  "merged": false,
+  "user": {
+    "login": "fixture-contributor"
+  },
+  "head": {
+    "sha": "0123456789abcdef0123456789abcdef01234567"
+  },
+  "html_url": "https://example.invalid/openclaw/openclaw/pull/501",
+  "base": {
+    "ref": "main"
+  },
+  "title": "Synthetic secret-scanning fixture"
+}
