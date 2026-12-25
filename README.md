@@ -125,7 +125,7 @@ docker run --rm --env-file docker/skillcheck.env \
 
 ## 🧩 Prepared properties and checkers
 
-Each directory under `experiments/subjects_raw_only_balanced/<subject>/` contains the skill package, contracts, properties, deterministic checker configuration, and one `q`-only seed per property. Each prepared skill has five properties: two required-effect, two temporal-order, and one safety property.
+Each directory under `experiments/subjects_raw_only_balanced/<subject>/` contains the skill package, contracts, properties, deterministic checker configuration, and one `q`-only seed per property. Each prepared skill has five properties covering required effects, temporal ordering, and safety.
 
 ## 📊 Metrics
 
