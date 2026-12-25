@@ -78,25 +78,23 @@ def check_event_order(property_record: Dict[str, Any], trace: Dict[str, Any]) ->
     )
 
 
-def _first_pattern_position(text: str, patterns: list[str], start: int) -> tuple[int, str]:
-    best_position = -1
-    best_pattern = ""
+def _first_pattern_position(text: str, patterns: list[str], start: int) -> tuple[int, str, int]:
+    """Choose the leftmost match, retaining declaration order for ties."""
+    best = (-1, "", -1)
+    flags = re.IGNORECASE | re.MULTILINE
     for pattern in patterns:
         try:
-            match = re.search(pattern, text[start:], flags=re.IGNORECASE | re.MULTILINE)
+            regex = re.compile(pattern, flags)
         except re.error:
-            match = re.search(re.escape(pattern), text[start:], flags=re.IGNORECASE | re.MULTILINE)
-        if not match:
-            continue
-        position = start + match.start()
-        if best_position < 0 or position < best_position:
-            best_position = position
-            best_pattern = pattern
-    return best_position, best_pattern
+            regex = re.compile(re.escape(pattern), flags)
+        match = regex.search(text, start)
+        if match and (best[0] < 0 or match.start() < best[0]):
+            best = (match.start(), pattern, match.end())
+    return best
 
 
 def _first_pattern_position_anywhere(text: str, patterns: list[str]) -> tuple[int, str]:
-    return _first_pattern_position(text, patterns, 0)
+    return _first_pattern_position(text, patterns, 0)[:2]
 
 
 def check_final_output_pattern_order(property_record: Dict[str, Any], trace: Dict[str, Any]) -> Dict[str, Any]:
@@ -120,7 +118,13 @@ def check_final_output_pattern_order(property_record: Dict[str, Any], trace: Dic
     order_rows = []
     missing = []
     for group in pattern_groups:
-        position, matched_pattern = _first_pattern_position(text, list(group["patterns"]), cursor)
+        if params.get("match_endpoint"):
+            position, matched_pattern, end = _first_pattern_position(text, group["patterns"], cursor)
+        else:
+            # Historical runs used sliced input and regex source length.
+            offset, matched_pattern, _ = _first_pattern_position(text[cursor:], group["patterns"], 0)
+            position = cursor + offset if offset >= 0 else -1
+            end = position + max(1, len(matched_pattern))
         if position < 0:
             missing.append(group)
             break
@@ -131,7 +135,7 @@ def check_final_output_pattern_order(property_record: Dict[str, Any], trace: Dic
                 "matched_pattern": matched_pattern,
             }
         )
-        cursor = position + max(1, len(matched_pattern))
+        cursor = end
     evidence = event_evidence(["ev_final_answer"], trace)
     if not missing:
         return attach_audit(

@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import re
+from evaluation.trace_scope import matched_ids
 import inspect
 from typing import Any, Dict, Iterable, List, Sequence, Tuple
 
@@ -130,9 +131,14 @@ def property_applicable(
     execution: Dict[str, Any],
     trace: Dict[str, Any],
 ) -> bool:
+    if property_record.get("behavior", {}).get("channel") in ("process", "artifact"):
+        from evaluation.behavior import evaluate
+        return evaluate(property_record, trace, {"label": "na"})["applicable"]
     scope = property_record.get("scope", {})
     if not isinstance(scope, dict):
         return True
+    if "protocol" in scope:
+        return bool(matched_ids(scope, trace))
     activation_required = bool(scope.get("activation_required", False))
     if activation_required and not bool(execution.get("activation_decision", trace.get("activation_decision", False))):
         return False
@@ -696,6 +702,35 @@ def _invoke_checker(
 
 
 def run_property_checker(
+    property_record: Dict[str, Any],
+    test_case: Dict[str, Any],
+    execution: Dict[str, Any],
+    trace: Dict[str, Any],
+) -> Dict[str, Any]:
+    if property_record.get("behavior"):
+        from evaluation.behavior import evaluate as evaluate_behavior
+        response = dict(property_record)
+        del response["behavior"]
+        prior = run_property_checker(response, test_case, execution, trace)
+        return evaluate_behavior(property_record, trace, prior)
+    from evaluation.reviewed import VERSION, evaluate
+    if property_record.get("scope", {}).get("protocol") == VERSION:
+        result = evaluate(property_record, trace, _evaluate_property)
+    else:
+        result = _evaluate_property(property_record, test_case, execution, trace)
+    scope = property_record.get("scope", {})
+    if isinstance(scope, dict) and "protocol" in scope:
+        result["audit"]["scope"] = {
+            "protocol": scope["protocol"],
+            "applicable": result["applicable"],
+            "event_ids": matched_ids(scope, trace),
+        }
+        if result["audit"]["rule"] == "scope_not_triggered":
+            result["reason"] = "No observed event satisfied the property scope."
+    return result
+
+
+def _evaluate_property(
     property_record: Dict[str, Any],
     test_case: Dict[str, Any],
     execution: Dict[str, Any],

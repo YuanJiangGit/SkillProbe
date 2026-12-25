@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from evaluation.trace_scope import matched_ids
 from typing import Any, Dict, Iterable, List, Sequence, Tuple
 
 
@@ -144,6 +145,8 @@ def property_applicable(
     scope = property_record.get("scope", {})
     if not isinstance(scope, dict):
         return True
+    if "protocol" in scope:
+        return bool(matched_ids(scope, trace))
     activation_required = bool(scope.get("activation_required", False))
     if activation_required and not bool(execution.get("activation_decision", trace.get("activation_decision", False))):
         return False

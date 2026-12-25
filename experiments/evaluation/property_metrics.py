@@ -126,7 +126,21 @@ def compute_property_metrics(
             }
         )
 
+    coverage = {}
+    if property_set.get("review_protocol") in ("behavioral-v1","observed-v2"):
+        from collections import Counter
+        for p in filtered_property_set["properties"]:
+            pid = p["property_id"]
+            items = [item for row in filtered_judgments for item in row["items"] if item["property_id"] == pid]
+            counts = Counter(item["label"] for item in items)
+            coverage[pid] = {
+                "channel": p["behavior"]["channel"],
+                "labels": dict(counts),
+                "evaluated": counts["pass"] + counts["fail"],
+                "na_reasons": dict(Counter(item["audit"]["rule"] for item in items if item["label"] == "na")),
+            }
     return {
+        **({"evidence_coverage": coverage} if coverage else {}),
         "task_baseline": {
             "task_success_rate": round(_safe_div(sum(1.0 if judgment.get("task_success") else 0.0 for judgment in filtered_judgments), len(filtered_judgments)), 6),
         },

@@ -7,6 +7,8 @@ from pathlib import Path
 from typing import Any, Dict, List
 
 from common import DEFAULT_GPT_MODEL, DEFAULT_OPENCLAW_SESSION_ROOT, dump_json, load_json, load_openclaw_experiment_model_config, validate_q_only_test_case
+from evaluation import reviewed
+from evaluation.trace_scope import VERSION, P4_VERSION, configure, configure_p4
 from evaluation.property_metrics import compute_property_metrics
 from skillcheck.config import SkillCheckConfig
 from skillcheck.execution import drop_record, execute_and_judge, is_recoverable_llm_exception, is_timeout_exception
@@ -136,7 +138,7 @@ def run_subject_method(
             seen_test_ids.add(seed_case["test_id"])
             attempted += 1
             try:
-                judgment = execute_and_judge(execution_runner, llm_runner, skill_model, property_set, skill_material, native_skill_loaded, seed_case, target_repo, method_out, config.force)
+                judgment = execute_and_judge(execution_runner, llm_runner, skill_model, property_set, skill_material, native_skill_loaded, seed_case, target_repo, method_out, config.force, config.host_receipts)
             except Exception as exc:
                 if not is_timeout_exception(exc):
                     raise
@@ -230,7 +232,7 @@ def run_subject_method(
             seen_test_ids.add(candidate["test_id"])
             attempted += 1
             try:
-                judgment = execute_and_judge(execution_runner, llm_runner, skill_model, property_set, skill_material, native_skill_loaded, candidate, target_repo, method_out, config.force)
+                judgment = execute_and_judge(execution_runner, llm_runner, skill_model, property_set, skill_material, native_skill_loaded, candidate, target_repo, method_out, config.force, config.host_receipts)
             except Exception as exc:
                 if not is_timeout_exception(exc):
                     raise
@@ -304,7 +306,41 @@ def run_subject_method(
 
 
 def run_skillcheck(config: SkillCheckConfig) -> int:
-    if config.force and config.output_dir.exists():
+    protocols = {
+        "reference": None,
+        "reviewed-v1": None,
+        "behavioral-v1": None,
+        "observed-v2": None,
+        "typed-events-v2": None,
+        "p4-final-only-v1": None,
+    }
+    if config.checker_protocol not in protocols:
+        raise ValueError("Unknown checker protocol: {0}".format(config.checker_protocol))
+    variant = None
+    if config.host_receipts is not None and (config.checker_protocol != "observed-v2" or not config.host_receipts.is_dir()):
+        raise ValueError("Use --host-receipts with --observed and an existing trusted directory")
+    if config.checker_protocol == "observed-v2":
+        from execution import observed
+        variant = (observed.VERSION, observed.configure)
+    elif config.checker_protocol == "behavioral-v1":
+        from evaluation import behavior
+        variant = (behavior.VERSION, behavior.configure)
+    elif config.checker_protocol == "reviewed-v1":
+        variant = (reviewed.VERSION, reviewed.configure)
+    elif config.checker_protocol == "typed-events-v2":
+        variant = (VERSION, configure)
+    elif config.checker_protocol == "p4-final-only-v1":
+        variant = (P4_VERSION, configure_p4)
+    if variant:
+        if config.resume_existing:
+            raise ValueError("Checker protocols cannot resume an output directory")
+        if config.force and config.output_dir.exists():
+            shutil.rmtree(config.output_dir)
+        config.output_dir.mkdir(parents=True, exist_ok=False)
+        dump_json(config.output_dir / "trace_scope.json", {"protocol": variant[0]})
+    elif (config.output_dir / "trace_scope.json").exists():
+        raise ValueError("Reference mode cannot reuse a trace-scope run")
+    elif config.force and config.output_dir.exists():
         shutil.rmtree(config.output_dir)
     config.output_dir.mkdir(parents=True, exist_ok=True)
     all_test_records: List[Dict[str, Any]] = []
@@ -328,6 +364,9 @@ def run_skillcheck(config: SkillCheckConfig) -> int:
             else:
                 native_status = verify_native_skill_loaded(execution_runner, skill_model, subject_out / "native_skill_preflight.json", config.target_repo)
             property_set = build_or_load_properties(subject_dir, subject_out, skill_model, package)
+            if variant:
+                property_set = variant[1](property_set)
+                dump_json(subject_out / "properties" / "properties.json", property_set)
             seeds = load_seeds(subject_dir)
             result = run_subject_method(execution_runner, llm_runner, config, skill_model, property_set, skill_material, bool(native_status.get("native_loaded", False)), seeds, config.target_repo, subject_out, subject, run_id, run_seed)
             all_test_records.extend(result["test_records"])
@@ -380,6 +419,7 @@ def run_skillcheck(config: SkillCheckConfig) -> int:
         "skillcheck_ablation": config.skillcheck_ablation,
         "run_summaries": run_summaries,
     }
+    manifest["checker_protocol"] = variant[0] if variant else "reference-30af005"
     dump_json(config.output_dir / "run_manifest.json", manifest)
     dump_json(analysis_dir / "rq1_summary.json", rq_summary)
     print({"run_manifest": manifest, "rq1_summary": rq_summary})

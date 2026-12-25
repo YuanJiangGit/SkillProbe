@@ -37,7 +37,7 @@ def bind_events(trace: Record) -> list[Record]:
         if not isinstance(raw, dict):
             raise UnboundEvidence("invalid_event")
         event = {k: raw[k] for k in ("event_id", "type", "raw_type", "timestamp",
-                                     "target", "content") if k in raw}
+                                     "target", "content", "observation") if k in raw}
         eid = event.get("event_id")
         if not isinstance(eid, str) or not eid.strip() or eid != eid.strip() or eid in owners:
             raise UnboundEvidence("invalid_or_duplicate_event_id")
@@ -168,6 +168,9 @@ def extract_mrc(property_record: Record, trace: Record, checker_fn: Checker, *,
     # Preserve the previous signature format for unchanged witnesses.
     atoms = ["{}:{}:{}".format(str(e.get("type", "")).strip(), str(e.get("target", "")).strip(),
                               collapse_ws(str(e.get("content", "")))[:160]) for e in core]
+    if property_record.get("scope", {}).get("protocol") == "p4-final-only-v1":
+        atoms = ["final_output:patterns=" + ",".join(map(str, item["pattern_indices"]))
+                 for item in replay(core)["evidence"]]
     return {**base, "status": "verified", "rule": key[0], "size": len(core),
             "event_ids": [e["event_id"] for e in core], "deletion_labels": deletion_labels,
             "event_types": [e.get("type", "") for e in core],

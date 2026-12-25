@@ -154,6 +154,9 @@ def run_property_judgment(
             mrcs.append(witness)
         else:
             result["mrc_skipped"].append(witness)
+    if property_set.get("review_protocol") == "reviewed-v1":
+        from evaluation.process_evidence import inspect_process
+        result["process_observation"] = inspect_process(property_set["skill_id"], trace)
     result["mrcs"] = mrcs
     dump_json(output_path, result)
     return result
