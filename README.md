@@ -53,7 +53,7 @@ SkillProbe/
     `-- targets/                         # target workspaces for native-skill runs
 ```
 
-The source archive and source-built image include `experiments/targets/`, which contains the target workspaces required by the native-skill runs. Historical `experiments/outputs/` are omitted.
+The source archive and source-built image include `experiments/targets/`, which contains the target workspaces required by the native-skill runs.
 
 ---
 
