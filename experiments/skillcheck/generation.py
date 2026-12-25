@@ -108,7 +108,7 @@ def generate_skillcheck_candidate(
     frontier_entry = dict(selection.get("frontier_entry", {})) if isinstance(selection.get("frontier_entry", {}), dict) else {}
     seen_mrcs = mrc_signatures_for_property(judgments, property_id)
     prompt_seen_mrcs = [] if skillcheck_ablation == "no_mrc_feedback" else seen_mrcs
-    prompt_parent_test = {"q": str(parent_test.get("q", "")).strip()} if skillcheck_ablation == "no_mrc_feedback" else parent_test
+    prompt_parent_test = parent_test
     delta_path = generation_dir / f"skillcheck_{generation_index:03d}_delta.json"
     direction = None
     if skillcheck_ablation == "no_direction":
