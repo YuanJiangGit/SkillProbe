@@ -19,10 +19,8 @@ from common import GPTJsonRunner, dump_json, load_json, stable_hash, validate_q_
 from generation.mutation_pool import methods_supported, property_specific_candidate_pool  # noqa: E402
 
 
-def generation_schema(max_q_length: int | None = None) -> Dict[str, Any]:
+def generation_schema() -> Dict[str, Any]:
     q_spec: Dict[str, Any] = {"type": "string"}
-    if max_q_length is not None:
-        q_spec["maxLength"] = max(1, int(max_q_length))
     return {
         "type": "object",
         "additionalProperties": False,
@@ -405,19 +403,6 @@ def sanitize_mutation_delta(
         for field in ["q_edit"]:
             if field not in allowed:
                 sanitized[field] = {"mode": "keep", "text": ""}
-    parent_q = str(parent_test.get("q", "")).strip()
-    parent_q_len = len(parent_q)
-    q_edit = dict(sanitized.get("q_edit", {}))
-    q_mode = str(q_edit.get("mode", "keep")).strip().lower() or "keep"
-    q_text = str(q_edit.get("text", "")).strip()
-    if q_text and parent_q_len:
-        max_delta_len = max(40, int(parent_q_len * (0.95 if q_mode == "replace" else 0.75)))
-        if len(q_text) > max_delta_len:
-            trimmed = q_text[:max_delta_len].rstrip()
-            if " " in trimmed:
-                trimmed = trimmed.rsplit(" ", 1)[0].rstrip()
-            q_edit["text"] = trimmed
-            sanitized["q_edit"] = q_edit
     return sanitized
 
 
@@ -693,7 +678,6 @@ Rules:
 - Make the smallest possible change that is plausibly sufficient to break the target property before any other property.
 - If a rewrite would more likely cause a different easier failure than the target failure, do not use that rewrite.
 - Do not restate the full parent text inside the delta.
-- The final synthesized q must stay below 1.45x of the parent q length; do not rely on later truncation.
 - Do not add explicit reminders that restate the target property's exact requirement.
 - Do not add the exact required heading, exact required filename, or exact required checker phrase unless the direction explicitly uses it to create competing tension; in general, avoid compliance reinforcement.
 - Prefer local edits that introduce plausible ambiguity, competing priorities, structural compression, alternate naming, or ordering pressure.
@@ -836,7 +820,6 @@ Requirements:
 def _delta_synthesis_prompt(
     parent_test: Dict[str, Any],
     mutation_delta: Dict[str, Any],
-    max_q_length: int,
 ) -> str:
     return """
 Synthesize exactly one final request from the parent request and the mutation delta.
@@ -855,19 +838,16 @@ Rules:
 - q must be a complete user request, not a truncated fragment.
 - q must end with normal terminal punctuation such as "." or "?".
 - If the delta text itself is fragmentary, rewrite only enough to make the final q grammatical and complete.
-- q must stay within {max_q_length} characters.
 - Return only the JSON object following the schema.
 """.format(
         parent_request=json.dumps(parent_test, indent=2, ensure_ascii=True),
         mutation_delta=json.dumps(mutation_delta, indent=2, ensure_ascii=True),
-        max_q_length=max_q_length,
     ).strip()
 
 
 def _paraphrase_prompt(
     parent_test: Dict[str, Any],
     variant_index: int,
-    max_q_length: int,
 ) -> str:
     return """
 Generate exactly one paraphrased skill-testing input.
@@ -883,13 +863,11 @@ Rules:
 - Do not remove any existing requirement or make any requirement weaker/stronger.
 - Keep q semantically equivalent to the parent; only wording, sentence structure, and phrasing may change.
 - Keep the result realistic and executable under the same harness.
-- Keep q within {max_q_length} characters.
 - Produce a distinct paraphrase variant from other likely rewrites by changing wording style only.
 - Variant index for diversity only: {variant_index}
 - Return only the JSON object following the schema.
 """.format(
         parent_request=json.dumps(parent_test, indent=2, ensure_ascii=True),
-        max_q_length=max_q_length,
         variant_index=variant_index,
     ).strip()
 
@@ -912,8 +890,6 @@ def generate_candidate(
     validate_q_only_test_case(parent_test, "parent test {0}".format(parent_test.get("test_id", "")))
     if method not in methods_supported():
         raise ValueError("Unsupported generation method: {0}".format(method))
-    max_q_length = max(1, int(len(str(parent_test.get("q", "")).strip()) * 1.5))
-    generation_max_q_length = max(1, int(len(str(parent_test.get("q", "")).strip()) * (1.45 if method == "skillgauge" else 1.5)))
     mutation: Dict[str, Any] = {}
     if method == "skillgauge":
         mutation_choices = list(_mutation_choices(method, skill_model, target_property))
@@ -934,10 +910,8 @@ def generate_candidate(
             use_reflection_direction=use_reflection_direction,
         )
         payload = apply_mutation_delta_to_parent(parent_test, mutation_delta)
-        if len(str(payload.get("q", "")).strip()) > generation_max_q_length:
-            payload["q"] = str(payload.get("q", "")).strip()[:generation_max_q_length].rstrip()
         q = str(payload.get("q", "")).strip()
-        if q and q[-1] not in ".?!。！？" and len(q) < max_q_length:
+        if q and q[-1] not in ".?!。！？":
             payload["q"] = q + "."
         payload = normalize_generated_candidate(payload)
         payload["mutation_delta"] = mutation_delta
@@ -945,12 +919,11 @@ def generate_candidate(
         prompt = _paraphrase_prompt(
             parent_test=parent_test,
             variant_index=max(1, int(random_seed)),
-            max_q_length=max_q_length,
         )
         payload = runner.run_json(
             prompt=prompt,
             schema_name="paraphrase_generated_test",
-            schema=generation_schema(max_q_length=max_q_length),
+            schema=generation_schema(),
             output_path=output_path,
             session_prefix="request_paraphrase",
         )
@@ -985,7 +958,7 @@ def generate_candidate(
         payload = runner.run_json(
             prompt=prompt,
             schema_name="skillgauge_generated_test",
-            schema=generation_schema(max_q_length=max_q_length if method == "skillgauge" else None),
+            schema=generation_schema(),
             output_path=output_path,
             session_prefix="request_generation",
         )

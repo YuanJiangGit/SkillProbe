@@ -9,7 +9,7 @@ from typing import Any, Dict, List, Sequence, Tuple
 from common import GPTJsonRunner, dump_json, stable_hash, validate_q_only_test_case
 from generation.candidate_filter import filter_candidate_with_model
 from generation.generate_tests import apply_mutation_delta_to_parent
-from skillcheck.delta import build_directional_delta
+from skillcheck.delta import build_directional_delta, build_undirected_delta
 from skillcheck.direction import build_single_direction
 from skillcheck.search_state import build_frontiers, mrc_signatures_for_property, select_parent
 
@@ -25,8 +25,8 @@ def _property_for_delta(property_record: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
-def enforce_delta_length_budget(parent_test: Dict[str, Any], delta: Dict[str, Any]) -> Dict[str, Any]:
-    """Keep the realized candidate inside the paper's local-neighborhood budget."""
+def normalize_delta_text(delta: Dict[str, Any]) -> Dict[str, Any]:
+    """Complete delta text without truncating the request."""
 
     def _complete_text(value: str) -> str:
         text = " ".join(str(value).strip().split())
@@ -68,41 +68,10 @@ def enforce_delta_length_budget(parent_test: Dict[str, Any], delta: Dict[str, An
             text += "."
         return text
 
-    def _truncate_complete_sentence(value: str, max_len: int) -> str:
-        text = " ".join(str(value).strip().split())
-        if len(text) <= max_len:
-            return _complete_text(text)
-        clipped = text[: max(0, max_len)].rstrip()
-        sentence_end = max(clipped.rfind("."), clipped.rfind("?"), clipped.rfind("!"))
-        if sentence_end >= 24:
-            return _complete_text(clipped[: sentence_end + 1])
-        if " " in clipped:
-            clipped = clipped.rsplit(" ", 1)[0].rstrip()
-        return _complete_text(clipped)
-
-    parent_q = str(parent_test.get("q", "")).strip()
-    parent_len = len(parent_q)
-    if not parent_len:
-        return delta
-    limit = int(parent_len * 1.5)
     q_edit = dict(delta.get("q_edit", {}))
     mode = str(q_edit.get("mode", "keep")).strip().lower() or "keep"
-    text = str(q_edit.get("text", "")).strip()
-    if mode in {"append", "prepend"}:
-        remaining = max(0, limit - parent_len - 1)
-        max_text = min(remaining, 140)
-        if len(text) > max_text:
-            text = _truncate_complete_sentence(text, max_text)
-        else:
-            text = _complete_text(text)
-        q_edit["text"] = text
-    elif mode == "replace":
-        max_text = min(limit, max(40, parent_len))
-        if len(text) > max_text:
-            text = _truncate_complete_sentence(text, max_text)
-        else:
-            text = _complete_text(text)
-        q_edit["text"] = text
+    if mode in {"append", "prepend", "replace"}:
+        q_edit["text"] = _complete_text(str(q_edit.get("text", "")).strip())
     delta["q_edit"] = q_edit
     return delta
 
@@ -140,26 +109,37 @@ def generate_skillcheck_candidate(
     seen_mrcs = mrc_signatures_for_property(judgments, property_id)
     prompt_seen_mrcs = [] if skillcheck_ablation == "no_mrc_feedback" else seen_mrcs
     prompt_parent_test = {"q": str(parent_test.get("q", "")).strip()} if skillcheck_ablation == "no_mrc_feedback" else parent_test
-    direction_path = generation_dir / f"skillcheck_{generation_index:03d}_direction.json"
-    direction = build_single_direction(
-        runner=runner,
-        skill_model=skill_model,
-        parent_test=prompt_parent_test,
-        target_property=target_property,
-        seen_mrcs=prompt_seen_mrcs,
-        output_path=direction_path,
-    )
     delta_path = generation_dir / f"skillcheck_{generation_index:03d}_delta.json"
-    delta = build_directional_delta(
-        runner=runner,
-        skill_model=skill_model,
-        parent_test=prompt_parent_test,
-        target_property=target_property,
-        seen_mrcs=prompt_seen_mrcs,
-        direction=direction,
-        output_path=delta_path,
-    )
-    delta = enforce_delta_length_budget(parent_test, delta)
+    direction = None
+    if skillcheck_ablation == "no_direction":
+        delta = build_undirected_delta(
+            runner=runner,
+            skill_model=skill_model,
+            parent_test=prompt_parent_test,
+            target_property=target_property,
+            seen_mrcs=prompt_seen_mrcs,
+            output_path=delta_path,
+        )
+    else:
+        direction_path = generation_dir / f"skillcheck_{generation_index:03d}_direction.json"
+        direction = build_single_direction(
+            runner=runner,
+            skill_model=skill_model,
+            parent_test=prompt_parent_test,
+            target_property=target_property,
+            seen_mrcs=prompt_seen_mrcs,
+            output_path=direction_path,
+        )
+        delta = build_directional_delta(
+            runner=runner,
+            skill_model=skill_model,
+            parent_test=prompt_parent_test,
+            target_property=target_property,
+            seen_mrcs=prompt_seen_mrcs,
+            direction=direction,
+            output_path=delta_path,
+        )
+    delta = normalize_delta_text(delta)
     dump_json(delta_path, delta)
     candidate = apply_mutation_delta_to_parent(parent_test, delta)
     candidate.update(
@@ -174,20 +154,19 @@ def generate_skillcheck_candidate(
                 str(target_property.get("type", "")).strip() or "property_violation",
             ],
             "scheduler_target": target_property,
-            "mutation_direction": direction,
             "mutation_delta": delta,
             "generation_attempt": 1,
             "skillcheck_ablation": skillcheck_ablation,
         }
     )
+    if direction is not None:
+        candidate["mutation_direction"] = direction
     validate_q_only_test_case(candidate, "skillcheck candidate {0}".format(candidate.get("test_id", "")))
     filter_result = filter_candidate_with_model(
         candidate=candidate,
         corpus=corpus,
         target_properties=[target_property],
         output_path=filter_path,
-        max_q_len_ratio=1.5,
-        max_q_len_absolute=max(1, int(len(str(parent_test.get("q", "")).strip()) * 1.5)),
     )
     dump_json(
         generation_dir / f"skillcheck_{generation_index:03d}_scheduler.json",
@@ -201,9 +180,9 @@ def generate_skillcheck_candidate(
             "skillcheck_ablation": skillcheck_ablation,
             "frontier_parent_selection": skillcheck_ablation != "no_frontier_parent",
             "mrc_feedback": skillcheck_ablation != "no_mrc_feedback",
-            "direction_policy": "single_llm_direction_cue_attenuation_v1",
+            "direction_policy": "disabled_no_direction_v1" if skillcheck_ablation == "no_direction" else "single_llm_direction_cue_attenuation_v1",
             "direction": direction,
-            "delta_prompt_policy": "directional_minimal_q_delta_v1",
+            "delta_prompt_policy": "full_prompt_without_direction_v1" if skillcheck_ablation == "no_direction" else "directional_minimal_q_delta_v1",
         },
     )
     dump_json(output_path, candidate)

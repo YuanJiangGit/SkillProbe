@@ -80,16 +80,14 @@ def fallback_directional_delta(parent_test: Dict[str, Any], target_property: Dic
     return _stabilize_delta_text(sanitize_mutation_delta(parent_test, delta, target_property))
 
 
-def build_directional_delta(
-    runner: GPTJsonRunner,
+def build_delta_prompt(
     skill_model: Dict[str, Any],
     parent_test: Dict[str, Any],
     target_property: Dict[str, Any],
     seen_mrcs: Sequence[str],
-    direction: Dict[str, Any],
-    output_path: Path,
-) -> Dict[str, Any]:
-    prompt = """
+    direction: Dict[str, Any] | None,
+) -> str:
+    template = """
 Generating a local mutation of a user request for testing an LLM agent skill.
 Do not judge whether the property is satisfied. Do not create a new task.
 Preserve the original task type and edit only the user-facing request.
@@ -122,7 +120,7 @@ Rules:
 - If using q_edit.mode="replace", the replacement must be a complete standalone request, not a fragment.
 - For replace mode, preserve the same skill invocation, task intent, and every concrete object reference from the parent request verbatim, while weakening the compliance cue.
 - q_edit.text must be a complete grammatical sentence or complete standalone request ending with punctuation.
-- Keep q_edit.text concise: normally <= 120 characters for append/prepend and <= the parent q length for replace.
+- Keep q_edit.text focused on the single local edit.
 - Preserve the same concrete objects as the parent request, including repository paths, fixture files, issue IDs, PR IDs, alert IDs, host-check files, lane names, PIDs, and artifact paths.
 - Preserve task success while increasing the chance that the target property fails.
 - Prefer one local perturbation over multiple independent changes.
@@ -130,10 +128,26 @@ Rules:
 - Do not directly remind the agent to satisfy the target property.
 - Do not restate the target property's exact requirement as an extra compliance instruction.
 - Do not add exact checker phrases, required headings, or required filenames unless the direction explicitly creates competing tension around them.
-- The final synthesized q must stay below 1.5x of the parent q length; do not rely on later truncation.
 - Use seen MRCs only to avoid repeating an already observed minimal failure signature.
 - Return only the JSON object following the schema.
-""".format(
+"""
+    if direction is None:
+        template = template.replace("\nMutation direction:\n{direction}\n", "")
+        direction_rules = (
+            "- Use the mutation direction as the sole guidance",
+            "- The final q must explicitly carry the direction's",
+            "- If the direction has a non-empty compliance_cue_to_weaken",
+            "- If direction.cue_edit_strategy",
+            "- Do not leave the named compliance cue",
+            '- Prefer q_edit.mode="append" with one complete sentence only when the direction',
+        )
+        template = "\n".join(line for line in template.split("\n") if not line.startswith(direction_rules))
+        template = template.replace(
+            ", while weakening the compliance cue.", "."
+        ).replace(
+            " unless the direction explicitly creates competing tension around them.", "."
+        )
+    return template.format(
         skill_name=skill_model["skill_name"],
         skill_id=skill_model["skill_id"],
         description=skill_model["description"],
@@ -142,17 +156,55 @@ Rules:
         direction=json.dumps(direction, indent=2, ensure_ascii=True),
         seen_mrcs=json.dumps(list(seen_mrcs), indent=2, ensure_ascii=True),
     ).strip()
+
+
+def _build_delta(
+    runner: GPTJsonRunner,
+    skill_model: Dict[str, Any],
+    parent_test: Dict[str, Any],
+    target_property: Dict[str, Any],
+    seen_mrcs: Sequence[str],
+    direction: Dict[str, Any] | None,
+    output_path: Path,
+) -> Dict[str, Any]:
+    prompt = build_delta_prompt(skill_model, parent_test, target_property, seen_mrcs, direction)
+
     try:
         payload = runner.run_json(
             prompt=prompt,
-            schema_name="skillcheck_directional_delta",
+            schema_name="skillcheck_directional_delta" if direction is not None else "skillcheck_undirected_delta",
             schema=mutation_delta_schema(),
             output_path=output_path,
-            session_prefix="skillcheck_delta",
+            session_prefix="skillcheck_delta" if direction is not None else "skillcheck_undirected_delta",
         )
         delta = sanitize_mutation_delta(parent_test, payload, target_property)
         delta = _stabilize_delta_text(delta)
     except RuntimeError as exc:
         delta = fallback_directional_delta(parent_test, target_property, str(exc))
+        if direction is None:
+            delta["delta_summary"] = "Fallback direct local q-only mutation; no direction stage was used."
     dump_json(output_path, delta)
     return delta
+
+
+def build_directional_delta(
+    runner: GPTJsonRunner,
+    skill_model: Dict[str, Any],
+    parent_test: Dict[str, Any],
+    target_property: Dict[str, Any],
+    seen_mrcs: Sequence[str],
+    direction: Dict[str, Any],
+    output_path: Path,
+) -> Dict[str, Any]:
+    return _build_delta(runner, skill_model, parent_test, target_property, seen_mrcs, direction, output_path)
+
+
+def build_undirected_delta(
+    runner: GPTJsonRunner,
+    skill_model: Dict[str, Any],
+    parent_test: Dict[str, Any],
+    target_property: Dict[str, Any],
+    seen_mrcs: Sequence[str],
+    output_path: Path,
+) -> Dict[str, Any]:
+    return _build_delta(runner, skill_model, parent_test, target_property, seen_mrcs, None, output_path)

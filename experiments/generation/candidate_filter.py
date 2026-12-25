@@ -235,20 +235,16 @@ def _minimality_result(candidate: Dict[str, Any], parent_test: Dict[str, Any] | 
     parent_hard_constraint_count = len(re.findall(r"\b(must|exactly|include|separate|table|matrix|section|heading)\b", parent_q.lower()))
     new_lines_delta = max(candidate_q.count("\n") - parent_q.count("\n"), 0)
     too_many_new_constraints = hard_constraint_count > parent_hard_constraint_count + 6
-    q_growth_too_high = ratio > 1.5
     line_growth_too_high = new_lines_delta >= 5
     minimal = not any(
         [
             too_many_new_constraints,
-            q_growth_too_high,
             line_growth_too_high,
         ]
     )
     reasons = []
     if too_many_new_constraints:
         reasons.append("too_many_new_constraints")
-    if q_growth_too_high:
-        reasons.append("request_growth_too_high")
     if line_growth_too_high:
         reasons.append("too_many_new_lines")
     return {
@@ -332,8 +328,8 @@ def deterministic_filter(
     corpus: Sequence[Dict[str, Any]],
     target_properties: Sequence[Dict[str, Any]] | None = None,
     *,
-    max_q_len_ratio: float = 1.3,
-    max_q_len_absolute: int = 500,
+    max_q_len_ratio: float | None = None,
+    max_q_len_absolute: int | None = None,
 ) -> Dict[str, Any]:
     validate_q_only_test_case(candidate, "candidate {0}".format(candidate.get("test_id", "")))
     for item in corpus:
@@ -362,13 +358,15 @@ def deterministic_filter(
     parent_q = str((parent_test or {}).get("q", ""))
     parent_q_len = len(parent_q)
     candidate_q_len = len(candidate_q)
-    effective_max_q_len_absolute = max(max_q_len_absolute, int(parent_q_len * max_q_len_ratio)) if parent_q_len > 0 else max_q_len_absolute
+    effective_max_q_len_absolute = max_q_len_absolute
+    if max_q_len_absolute is not None and max_q_len_ratio is not None and parent_q_len > 0:
+        effective_max_q_len_absolute = max(max_q_len_absolute, int(parent_q_len * max_q_len_ratio))
     q_length_ok = True
     q_length_reason = ""
-    if parent_q_len > 0 and candidate_q_len > int(parent_q_len * max_q_len_ratio):
+    if max_q_len_ratio is not None and parent_q_len > 0 and candidate_q_len > int(parent_q_len * max_q_len_ratio):
         q_length_ok = False
         q_length_reason = "candidate_q_exceeds_parent_ratio"
-    if candidate_q_len > effective_max_q_len_absolute:
+    if effective_max_q_len_absolute is not None and candidate_q_len > effective_max_q_len_absolute:
         q_length_ok = False
         q_length_reason = q_length_reason or "candidate_q_exceeds_absolute_limit"
     minimality = _minimality_result(candidate, parent_test)
@@ -448,8 +446,8 @@ def filter_candidate_with_model(
     target_properties: Sequence[Dict[str, Any]] | None = None,
     output_path: Path | None = None,
     *,
-    max_q_len_ratio: float = 1.3,
-    max_q_len_absolute: int = 500,
+    max_q_len_ratio: float | None = None,
+    max_q_len_absolute: int | None = None,
 ) -> Dict[str, Any]:
     result = deterministic_filter(
         candidate,

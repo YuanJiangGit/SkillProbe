@@ -41,7 +41,7 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     parser.add_argument("--max-drop-ratio", type=float, default=0.4)
     parser.add_argument("--min-drop-denominator", type=int, default=4)
     parser.add_argument("--max-generation-attempts", type=int, default=40)
-    parser.add_argument("--skillcheck-ablation", default="full", choices=["full", "no_frontier_parent", "no_mrc_feedback"])
+    parser.add_argument("--skillcheck-ablation", default="full", choices=["full", "no_direction", "no_frontier_parent", "no_mrc_feedback"])
     parser.add_argument("--stop-after-reveal", action="store_true", help="Stop each property once revealed. Default runs the full per-property budget.")
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--resume-existing", action="store_true")
