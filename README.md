@@ -127,11 +127,7 @@ docker run --rm --env-file docker/skillcheck.env \
 
 ## 🧩 Prepared properties and checkers
 
-The archive `experiments/subjects_raw_only_balanced.zip` contains the prepared skill packages, contracts, properties, deterministic checker configurations, and one `q`-only seed per property. Each skill has five properties covering required effects, temporal ordering, and safety. The published image already includes the extracted directory. Before running or building from a source checkout, extract the archive:
-
-```bash
-unzip -o experiments/subjects_raw_only_balanced.zip -d experiments
-```
+The archive `experiments/subjects_raw_only_balanced.zip` contains the prepared skill packages, contracts, properties, deterministic checker configurations, and one `q`-only seed per property.
 
 ## 📊 Metrics
 
