@@ -20,12 +20,8 @@ def order_groups(*items: tuple[str, List[str]]) -> List[Dict[str, Any]]:
     return [{"name": name, "patterns": patterns} for name, patterns in items]
 
 
-def default_scope(predicate: str = "q-only native skill request targeted to this property") -> Dict[str, Any]:
-    return {
-        "activation_required": True,
-        "request_predicate": predicate,
-        "target_property_scope": True,
-    }
+def default_scope() -> Dict[str, Any]:
+    return {"event_types": ["final_output"]}
 
 
 def make_property(
@@ -46,9 +42,8 @@ def make_property(
 ) -> Dict[str, Any]:
     if property_type not in PROPERTY_TYPES:
         raise ValueError("Unsupported property type: {0}".format(property_type))
-    scope_payload = default_scope()
-    if scope:
-        scope_payload.update(scope)
+    from evaluation.trace_scope import validate_scope
+    scope_payload = validate_scope(scope if scope is not None else default_scope())
     return {
         "property_id": property_id,
         "review_id": review_id or property_id,
@@ -79,15 +74,3 @@ def make_seed(property_id: str, subject: str, title: str, q: str, rationale: str
         "rationale": rationale,
         "q": q.strip() + "\n",
     }
-
-
-def with_target_scope(properties: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    output: List[Dict[str, Any]] = []
-    for prop in properties:
-        item = dict(prop)
-        scope = dict(item.get("scope", {}))
-        scope.update(default_scope("q-only native skill request"))
-        item["scope"] = scope
-        output.append(item)
-    return output
-

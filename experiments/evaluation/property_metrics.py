@@ -127,21 +127,18 @@ def compute_property_metrics(
         )
 
     coverage = {}
-    if property_set.get("review_protocol") in ("behavioral-v1", "observed-v2", "observed-v3"):
-        from collections import Counter
-        for p in filtered_property_set["properties"]:
-            pid = p["property_id"]
-            items = [item for row in filtered_judgments for item in row["items"] if item["property_id"] == pid]
-            counts = Counter(item["label"] for item in items)
-            coverage[pid] = {
-                "channel": p["behavior"]["channel"],
-                "labels": dict(counts),
-                "evaluated": counts["pass"] + counts["fail"],
-                "na_reasons": dict(Counter(item["audit"]["rule"] for item in items if item["label"] == "na")),
-            }
-            if property_set["review_protocol"] == "observed-v3":
-                coverage[pid]["protocol"] = p["behavior"]["protocol"]
-                coverage[pid]["no_evaluable_cases"] = not (counts["pass"] + counts["fail"])
+    from collections import Counter
+    for p in filtered_property_set["properties"]:
+        pid = p["property_id"]
+        items = [item for row in filtered_judgments for item in row["items"] if item["property_id"] == pid]
+        labels = Counter(item["label"] for item in items)
+        coverage[pid] = {
+            "scope": p.get("scope", {}).get("request_predicate", ""),
+            "labels": dict(labels),
+            "evaluated": labels["pass"] + labels["fail"],
+            "na_reasons": dict(Counter(item.get("audit", {}).get("rule", "unknown")
+                                       for item in items if item["label"] == "na")),
+        }
     return {
         **({"evidence_coverage": coverage} if coverage else {}),
         "task_baseline": {

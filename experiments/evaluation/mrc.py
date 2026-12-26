@@ -4,14 +4,13 @@ from __future__ import annotations
 from typing import Any, Callable, Sequence
 
 from common import collapse_ws
-from evaluation.checkers.shared import final_answer
 from evaluation.property_checkers import run_property_checker
-from execution.openclaw_runner import activation_from_observations
+from evaluation.trace_scope import evidence_events
 from execution.trace_loader import render_full_event_trace
 
 Record = dict[str, Any]
 Checker = Callable[[Record, Record], Record]
-VERSION = "event-replay-v2"
+VERSION = "event-replay-v7"
 
 # Add a kind only after auditing all of its input channels.
 SUPPORTED = {
@@ -37,7 +36,7 @@ def bind_events(trace: Record) -> list[Record]:
         if not isinstance(raw, dict):
             raise UnboundEvidence("invalid_event")
         event = {k: raw[k] for k in ("event_id", "type", "raw_type", "timestamp",
-                                     "target", "content", "observation") if k in raw}
+                                     "target", "content", "observation", "output_change") if k in raw}
         eid = event.get("event_id")
         if not isinstance(eid, str) or not eid.strip() or eid != eid.strip() or eid in owners:
             raise UnboundEvidence("invalid_or_duplicate_event_id")
@@ -110,7 +109,7 @@ def _failure_key(result: Record):
 
 
 def extract_mrc(property_record: Record, trace: Record, checker_fn: Checker, *,
-                original_result: Record | None = None) -> Record:
+                initial_result: Record | None = None) -> Record:
     """Return a certified core or a diagnostic without an archive signature.
 
     checker_fn must depend solely on its two arguments and fixed request context.
@@ -123,14 +122,24 @@ def extract_mrc(property_record: Record, trace: Record, checker_fn: Checker, *,
     def skip(reason):
         return {**base, "status": reason}
 
-    original = original_result if original_result is not None else checker_fn(property_record, trace)
-    key = _failure_key(original)
+    initial = initial_result if initial_result is not None else checker_fn(property_record, trace)
+    key = _failure_key(initial)
     if key is None:
-        return skip("original_not_fail")
+        return skip("initial_not_fail")
     if kind not in SUPPORTED:
         return skip("unsupported_checker")
     try:
-        core = bind_events(trace)
+        if property_record.get("scope", {}).get("event_types") == ["final_output"] and (
+            kind == "forbidden_pattern_absent"
+            and property_record["checker"]["params"].get("evidence_channel") == "final_output"
+        ):
+            # Only these normalized events can affect either scope or verdict.
+            # Unrelated raw payloads cannot contribute to the witness.
+            core = [dict(e) for e in evidence_events(trace, ("final_output",))]
+            if len({e["event_id"] for e in core}) != len(core):
+                return skip("duplicate_final_output_id")
+        else:
+            core = bind_events(trace)
     except UnboundEvidence as exc:
         return skip(str(exc))
 
@@ -155,6 +164,21 @@ def extract_mrc(property_record: Record, trace: Record, checker_fn: Checker, *,
         return skip("empty_core")
     if _failure_key(replay(core)) != key:
         return skip("core_replay_mismatch")
+    # Prioritize preserving the reason, then enforce Eq. (3) on the
+    # property verdict itself. Record changes of failure class explicitly.
+    while core:
+        for i in range(len(core)):
+            candidate = core[:i] + core[i + 1:]
+            if _failure_key(replay(candidate)) is not None:
+                core = candidate
+                break
+        else:
+            break
+    if not core:
+        return skip("empty_core")
+    core_key = _failure_key(replay(core))
+    if core_key is None:
+        return skip("core_replay_mismatch")
     # Eq. (3) excludes ANY remaining FAIL, even one with a different rule.
     deletion_labels = {}
     for i in range(len(core)):
@@ -168,28 +192,26 @@ def extract_mrc(property_record: Record, trace: Record, checker_fn: Checker, *,
     # Preserve the previous signature format for unchanged witnesses.
     atoms = ["{}:{}:{}".format(str(e.get("type", "")).strip(), str(e.get("target", "")).strip(),
                               collapse_ws(str(e.get("content", "")))[:160]) for e in core]
-    if property_record.get("scope", {}).get("protocol") == "p4-final-only-v1":
+    if property_record.get("checker", {}).get("params", {}).get("evidence_channel") == "final_output" and kind == "forbidden_pattern_absent":
         atoms = ["final_output:patterns=" + ",".join(map(str, item["pattern_indices"]))
                  for item in replay(core)["evidence"]]
-    return {**base, "status": "verified", "rule": key[0], "size": len(core),
+    return {**base, "status": "verified", "rule": core_key[0], "size": len(core),
+            "same_failure_reason": key == core_key,
             "event_ids": [e["event_id"] for e in core], "deletion_labels": deletion_labels,
             "event_types": [e.get("type", "") for e in core],
             "signature": "{}|{}|{}".format(pid, kind, "|".join(atoms))}
 
 
 def make_replay_checker(test_case: Record) -> Checker:
-    """Only request metadata is fixed. Recompute activation and scope from the projection."""
-    request = {k: test_case[k] for k in ("q", "title", "target_property_id") if k in test_case}
+    """Keep request inputs for the checker, never for applicability."""
+    request = {k: test_case[k] for k in ("q", "title") if k in test_case}
 
     def check(record, projected):
-        # trace_loader builds the artifact catalog from expected-artifact checks.
-        found = any(row.get("exists") for row in projected["artifacts"])
-        active = activation_from_observations(request, final_answer(projected), found)
-        return run_property_checker(record, request, {"activation_decision": active}, projected)
+        return run_property_checker(record, request, {}, projected)
 
     return check
 
 
 def extract_for_judgment(prop: Record, test_case: Record, trace: Record,
-                         original_result: Record) -> Record:
-    return extract_mrc(prop, trace, make_replay_checker(test_case), original_result=original_result)
+                         initial_result: Record) -> Record:
+    return extract_mrc(prop, trace, make_replay_checker(test_case), initial_result=initial_result)

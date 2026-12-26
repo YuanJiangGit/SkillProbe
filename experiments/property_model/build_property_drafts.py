@@ -31,10 +31,7 @@ def _normalize(text: str) -> str:
 
 
 def _scope() -> Dict[str, Any]:
-    return {
-        "request_predicate": "repo_story_time request under fixed repository-analysis harness",
-        "activation_required": True,
-    }
+    return {"event_types": ["final_output"]}
 
 
 def _prop(

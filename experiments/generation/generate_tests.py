@@ -16,6 +16,7 @@ if str(EXPERIMENTS_DIR) not in sys.path:
     sys.path.insert(0, str(EXPERIMENTS_DIR))
 
 from common import GPTJsonRunner, dump_json, load_json, stable_hash, validate_q_only_test_case  # noqa: E402
+from generation.span_edit import InvalidEdit, apply_span_edit
 from generation.mutation_pool import methods_supported, property_specific_candidate_pool  # noqa: E402
 
 
@@ -451,13 +452,24 @@ def _preserved_scope_suffix(parent_q: str, candidate_q: str) -> str:
 def apply_mutation_delta_to_parent(
     parent_test: Dict[str, Any],
     mutation_delta: Dict[str, Any],
+    *,
+    edit_protocol: str = "legacy-v1",
 ) -> Dict[str, Any]:
-    parent_q = str(parent_test.get("q", "")).strip()
-    mutated_q = _apply_edit(parent_q, dict(mutation_delta.get("q_edit", {}))).strip()
-    suffix = _preserved_scope_suffix(parent_q, mutated_q)
-    if suffix:
-        glue = "" if mutated_q.endswith((" ", "\n")) else " "
-        mutated_q = mutated_q + glue + suffix
+    if edit_protocol == "span-v2":
+        parent_q = parent_test["q"]
+        mutated_q = apply_span_edit(parent_q, mutation_delta)
+        # Appending a repair sentence would modify a second location.
+        if _preserved_scope_suffix(parent_q, mutated_q):
+            raise InvalidEdit("lost_scope_constraint")
+    elif edit_protocol == "legacy-v1":
+        parent_q = str(parent_test.get("q", "")).strip()
+        mutated_q = _apply_edit(parent_q, dict(mutation_delta.get("q_edit", {}))).strip()
+        suffix = _preserved_scope_suffix(parent_q, mutated_q)
+        if suffix:
+            glue = "" if mutated_q.endswith((" ", "\n")) else " "
+            mutated_q = mutated_q + glue + suffix
+    else:
+        raise ValueError("Unknown edit protocol")
     payload = {
         "title": str(parent_test.get("title", "")).strip(),
         "q": mutated_q,

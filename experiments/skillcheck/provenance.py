@@ -53,7 +53,6 @@ def environment(config):
         revision=revision,
         python=sys.version.split()[0],
         random_seed=config.random_seed,
-        host_receipts=config.host_receipts is not None,
         code_sha256=canonical(
             {str(p.relative_to(ROOT)): digest(p.read_bytes()) for p in files}
         ),
@@ -107,7 +106,10 @@ def verify(root):
                 )
             )
         )
-    return manifest["checker_protocol"], len(actual)
+    inputs = json.loads((root / "run_inputs.json").read_bytes())
+    if canonical(inputs) != manifest["run_inputs_sha256"]:
+        raise ValueError("Run input fingerprint mismatch")
+    return manifest["run_inputs_sha256"], len(actual)
 
 
 if __name__ == "__main__":

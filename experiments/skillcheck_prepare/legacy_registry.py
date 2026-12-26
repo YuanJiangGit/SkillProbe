@@ -9,7 +9,7 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any, Dict, List
 
-from .schema import with_target_scope
+from .event_scopes import prepare_scopes
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -63,7 +63,7 @@ def _bundle(
     payload.update(
         {
             "property_protocol": property_protocol,
-            "properties": [dict(item) for item in properties],
+            "properties": prepare_scopes(subject, properties),
             "seeds": [dict(item) for item in seeds],
         }
     )
@@ -112,7 +112,7 @@ def doc12_suite() -> Dict[str, Any]:
             properties = doc.extra_balanced_properties(subject)
         else:
             current = _load_json(subject_dir / "properties.json")
-            properties = with_target_scope(current.get("properties", [])[:5])
+            properties = current.get("properties", [])[:5]
         subjects[subject] = _bundle(subject, properties, seeds, "balanced_doc12_deterministic_v1")
     return {
         "suite": "doc12",

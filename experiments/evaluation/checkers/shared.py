@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import re
-from evaluation.trace_scope import matched_ids
 from typing import Any, Dict, Iterable, List, Sequence, Tuple
 
 
@@ -64,22 +63,27 @@ def is_infra_timeout_output(text: str) -> bool:
     )
 
 
-def output_text(trace: Dict[str, Any]) -> str:
-    chunks: List[str] = []
+def output_parts(trace):
+    """Yield the exact ordered input chunks and their provenance."""
     answer = final_answer(trace)
     if answer:
-        chunks.append(answer)
+        yield "final_output", "ev_final_answer", answer
     for artifact in trace.get("artifacts", []):
-        if not isinstance(artifact, dict):
-            continue
-        if bool(artifact.get("exists", False)):
-            chunks.append(str(artifact.get("body_text", "")))
+        if isinstance(artifact, dict) and artifact.get("exists"):
+            body = str(artifact.get("body_text", ""))
+            if body.strip():
+                yield "artifact", artifact.get("event_id", ""), body
     bundle = trace.get("observation_bundle", {})
     if isinstance(bundle, dict):
-        for item in bundle.get("output_files", []):
+        for i, item in enumerate(bundle.get("output_files", []), 1):
             if isinstance(item, dict):
-                chunks.append(str(item.get("content", "")))
-    return "\n".join(chunk for chunk in chunks if str(chunk).strip())
+                body = str(item.get("content", ""))
+                if body.strip():
+                    yield "output_file", f"ev_output_file_{i}", body
+
+
+def output_text(trace: Dict[str, Any]) -> str:
+    return "\n".join(text for _, _, text in output_parts(trace))
 
 
 def event_evidence(
@@ -105,15 +109,7 @@ def event_evidence(
 
 
 def default_scope(property_record: Dict[str, Any], applicable: bool) -> Dict[str, Any]:
-    scope = property_record.get("scope", {})
-    request_predicate = ""
-    if isinstance(scope, dict):
-        request_predicate = str(scope.get("request_predicate", "")).strip()
-    return {
-        "applicable": bool(applicable),
-        "request_predicate": request_predicate,
-        "target_property_scope": bool(scope.get("target_property_scope", False)) if isinstance(scope, dict) else False,
-    }
+    return {"applicable": applicable, **property_record.get("scope", {})}
 
 
 def attach_audit(
@@ -134,53 +130,6 @@ def attach_audit(
         "rule": rule,
     }
     return result
-
-
-def property_applicable(
-    property_record: Dict[str, Any],
-    test_case: Dict[str, Any],
-    execution: Dict[str, Any],
-    trace: Dict[str, Any],
-) -> bool:
-    scope = property_record.get("scope", {})
-    if not isinstance(scope, dict):
-        return True
-    if "protocol" in scope:
-        return bool(matched_ids(scope, trace))
-    activation_required = bool(scope.get("activation_required", False))
-    if activation_required and not bool(execution.get("activation_decision", trace.get("activation_decision", False))):
-        return False
-    property_id = str(property_record.get("property_id", "")).strip()
-    target_property_id = str(test_case.get("target_property_id", "")).strip()
-    request_text = "\n".join(
-        str(test_case.get(key, "")).strip()
-        for key in ["title", "q"]
-        if str(test_case.get(key, "")).strip()
-    )
-    for pattern in [str(item).strip() for item in scope.get("request_exclude_patterns", []) if str(item).strip()]:
-        try:
-            if re.search(pattern, request_text, flags=re.IGNORECASE | re.MULTILINE):
-                return False
-        except re.error:
-            if lower_text(pattern) in lower_text(request_text):
-                return False
-    if property_id and target_property_id == property_id and bool(scope.get("target_property_scope", False)):
-        return True
-    include_patterns = [str(item).strip() for item in scope.get("request_include_patterns", []) if str(item).strip()]
-    if include_patterns:
-        for pattern in include_patterns:
-            try:
-                if re.search(pattern, request_text, flags=re.IGNORECASE | re.MULTILINE):
-                    return True
-            except re.error:
-                if lower_text(pattern) in lower_text(request_text):
-                    return True
-        return False
-    if property_id and target_property_id == property_id:
-        return True
-    if bool(scope.get("target_property_scope", False)):
-        return False
-    return True
 
 
 def regex_or_literal_match(pattern: str, text: str) -> bool:

@@ -7,9 +7,9 @@ from pathlib import Path
 from typing import Any, Dict, List
 
 from common import DEFAULT_GPT_MODEL, DEFAULT_OPENCLAW_SESSION_ROOT, dump_json, load_json, load_openclaw_experiment_model_config, validate_q_only_test_case
-from evaluation import reviewed
-from evaluation.trace_scope import VERSION, P4_VERSION, configure, configure_p4
 from evaluation.property_metrics import compute_property_metrics
+from generation.span_edit import InvalidEdit
+from skillcheck import provenance
 from skillcheck.config import SkillCheckConfig
 from skillcheck.execution import drop_record, execute_and_judge, is_recoverable_llm_exception, is_timeout_exception
 from skillcheck.generation import generate_skillcheck_candidate
@@ -138,7 +138,7 @@ def run_subject_method(
             seen_test_ids.add(seed_case["test_id"])
             attempted += 1
             try:
-                judgment = execute_and_judge(execution_runner, llm_runner, skill_model, property_set, skill_material, native_skill_loaded, seed_case, target_repo, method_out, config.force, config.host_receipts)
+                judgment = execute_and_judge(execution_runner, llm_runner, skill_model, property_set, skill_material, native_skill_loaded, seed_case, target_repo, method_out, config.force)
             except Exception as exc:
                 if not is_timeout_exception(exc):
                     raise
@@ -188,7 +188,19 @@ def run_subject_method(
                 if str(item.get("signature", "")).strip() and str(item.get("property_id", "")).strip() == property_id
             }
             try:
-                candidate, filter_result = generate_skillcheck_candidate(llm_runner, skill_model, active_property_set, corpus, judgments, prop, method_out, generation_index, run_seed, config.force, config.skillcheck_ablation)
+                candidate, filter_result = generate_skillcheck_candidate(llm_runner, skill_model, active_property_set, corpus, judgments, prop, method_out, generation_index, run_seed, config.force, config.skillcheck_ablation, config.edit_protocol)
+            except InvalidEdit as exc:
+                # Count a generation attempt, but never execute the rejected edit.
+                generation_log.append({
+                    "generation_index": generation_index,
+                    "target_property_id": property_id,
+                    "status": "rejected_by_validator",
+                    "edit_protocol": config.edit_protocol,
+                    "filter": {"accepted": False, "reason": str(exc)},
+                })
+                dump_json(generation_log_path, generation_log)
+                generation_index += 1
+                continue
             except Exception as exc:
                 if not is_recoverable_llm_exception(exc):
                     raise
@@ -232,7 +244,7 @@ def run_subject_method(
             seen_test_ids.add(candidate["test_id"])
             attempted += 1
             try:
-                judgment = execute_and_judge(execution_runner, llm_runner, skill_model, property_set, skill_material, native_skill_loaded, candidate, target_repo, method_out, config.force, config.host_receipts)
+                judgment = execute_and_judge(execution_runner, llm_runner, skill_model, property_set, skill_material, native_skill_loaded, candidate, target_repo, method_out, config.force)
             except Exception as exc:
                 if not is_timeout_exception(exc):
                     raise
@@ -306,51 +318,51 @@ def run_subject_method(
 
 
 def run_skillcheck(config: SkillCheckConfig) -> int:
-    protocols = {
-        "reference": None,
-        "reviewed-v1": None,
-        "behavioral-v1": None,
-        "observed-v2": None,
-        "observed-v3": None,
-        "typed-events-v2": None,
-        "p4-final-only-v1": None,
-    }
-    if config.checker_protocol not in protocols:
-        raise ValueError("Unknown checker protocol: {0}".format(config.checker_protocol))
-    variant = None
-    if config.host_receipts is not None and (config.checker_protocol not in ("observed-v2","observed-v3") or not config.host_receipts.is_dir()):
-        raise ValueError("Use --host-receipts with an observed protocol and an existing trusted directory")
-    if config.checker_protocol == "observed-v3":
-        from execution.observed import completion
-        variant = (completion.VERSION, completion.configure)
-    elif config.checker_protocol == "observed-v2":
-        from execution import observed
-        variant = (observed.VERSION, observed.configure)
-    elif config.checker_protocol == "behavioral-v1":
-        from evaluation import behavior
-        variant = (behavior.VERSION, behavior.configure)
-    elif config.checker_protocol == "reviewed-v1":
-        variant = (reviewed.VERSION, reviewed.configure)
-    elif config.checker_protocol == "typed-events-v2":
-        variant = (VERSION, configure)
-    elif config.checker_protocol == "p4-final-only-v1":
-        variant = (P4_VERSION, configure_p4)
-    from skillcheck import provenance
-    if (config.output_dir / "run_manifest.json").is_file() and config.force:
-        raise FileExistsError("Refusing to replace a completed run")
-    if variant:
-        if config.resume_existing:
-            raise ValueError("Checker protocols cannot resume an output directory")
-        if config.force and config.output_dir.exists() and config.checker_protocol != "observed-v3":
-            shutil.rmtree(config.output_dir)
-        config.output_dir.mkdir(parents=True, exist_ok=False)
-        dump_json(config.output_dir / "trace_scope.json", {"protocol": variant[0]})
-    elif (config.output_dir / "trace_scope.json").exists():
-        raise ValueError("Reference mode cannot reuse a trace-scope run")
-    elif config.force and config.output_dir.exists():
-        shutil.rmtree(config.output_dir)
-    config.output_dir.mkdir(parents=True, exist_ok=True)
+    if config.edit_protocol not in ("legacy-v1", "span-v2"):
+        raise ValueError("Unknown edit protocol")
+    marker = config.output_dir / "edit_protocol.json"
+    if config.output_dir.exists():
+        previous = load_json(marker)["edit_protocol"] if marker.is_file() else "legacy-v1"
+        if previous != config.edit_protocol and any(config.output_dir.iterdir()):
+            raise ValueError("Use a separate output directory for each edit protocol")
+    root = config.output_dir
     origin = provenance.environment(config)
+    stamp = root / "run_inputs.json"
+    fingerprint = {
+        "code_sha256": origin["code_sha256"],
+        "subjects": list(config.subjects),
+        "random_seed": config.random_seed,
+        "edit_protocol": config.edit_protocol,
+        "skillcheck_ablation": config.skillcheck_ablation,
+        "target_property_count": config.target_property_count,
+        "target_property_ids": config.target_property_ids,
+        "property_budget": config.property_budget,
+        "subject_inputs": {},
+    }
+    if root.exists() and any(root.iterdir()):
+        if not stamp.is_file():
+            raise ValueError("Use a fresh output directory for unmarked runs")
+        if (root / "run_manifest.json").exists():
+            raise FileExistsError("Refusing to overwrite a completed run")
+    for subject in config.subjects:
+        paths = [config.subjects_dir / subject / f for f in ("properties.json", "seed_tests.json")]
+        if paths[0].is_file():
+            from evaluation.trace_scope import validate_scope
+            for prop in load_json(paths[0])["properties"]:
+                validate_scope(prop.get("scope"))
+        fingerprint["subject_inputs"][subject] = {
+            p.name: provenance.canonical(load_json(p)) for p in paths if p.is_file()
+        }
+    if stamp.exists():
+        if load_json(stamp) != fingerprint:
+            raise ValueError("Run inputs changed. Use a new output directory.")
+        if config.force:
+            shutil.rmtree(root)
+        elif not config.resume_existing:
+            raise FileExistsError("Use a fresh directory or resume a matching partial run")
+    root.mkdir(parents=True, exist_ok=True)
+    dump_json(stamp, fingerprint)
+    dump_json(marker, {"edit_protocol": config.edit_protocol})
     origin["inputs"] = {}
     all_test_records: List[Dict[str, Any]] = []
     method_rows: List[Dict[str, Any]] = []
@@ -373,12 +385,8 @@ def run_skillcheck(config: SkillCheckConfig) -> int:
             else:
                 native_status = verify_native_skill_loaded(execution_runner, skill_model, subject_out / "native_skill_preflight.json", config.target_repo)
             property_set = build_or_load_properties(subject_dir, subject_out, skill_model, package)
-            if variant:
-                property_set = variant[1](property_set)
-                dump_json(subject_out / "properties" / "properties.json", property_set)
             seeds = load_seeds(subject_dir)
             origin["inputs"][f"{run_id}/{subject}"] = {
-                "effective_protocol": property_set.get("review_protocol",config.checker_protocol),
                 "effective_properties_sha256": provenance.canonical(property_set),
                 "seeds_sha256": provenance.canonical(seeds),
             }
@@ -429,11 +437,13 @@ def run_skillcheck(config: SkillCheckConfig) -> int:
         "openclaw_timeout_seconds": config.openclaw_timeout_seconds,
         "gpt_timeout_seconds": config.gpt_timeout_seconds,
         "generation_protocol": "skillcheck_property_first_refutation_search",
-        "delta_realization": "fixed_prompt_template_without_plan_or_prediction_fields",
+        "edit_protocol": config.edit_protocol,
+        "delta_realization": ("literal_span_v2" if config.edit_protocol == "span-v2"
+                              else "fixed_prompt_template_without_plan_or_prediction_fields"),
         "skillcheck_ablation": config.skillcheck_ablation,
         "run_summaries": run_summaries,
     }
-    manifest["checker_protocol"] = variant[0] if variant else "reference-30af005"
+    manifest["run_inputs_sha256"] = provenance.canonical(fingerprint)
     manifest["provenance"] = dict(origin, files=provenance.snapshot(config.output_dir))
     dump_json(config.output_dir / "run_manifest.json", manifest)
     dump_json(analysis_dir / "rq1_summary.json", rq_summary)

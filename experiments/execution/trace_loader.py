@@ -118,6 +118,12 @@ def bundle_events(observation_bundle: Dict[str, Any]) -> List[Dict[str, Any]]:
                 ),
             }
         )
+    changes = observation_bundle.get("workspace_changes", {})
+    changed = {}
+    if changes.get("git_root_valid"):
+        for status in ("created", "modified"):
+            for row in changes.get(status + "_files", []):
+                changed[row["path"]] = status
     for index, item in enumerate(observation_bundle.get("output_files", []), start=1):
         if not isinstance(item, dict):
             continue
@@ -126,6 +132,7 @@ def bundle_events(observation_bundle: Dict[str, Any]) -> List[Dict[str, Any]]:
                 "event_id": "ev_output_file_{0}".format(index),
                 "type": "output_file",
                 "raw_type": "output_file",
+                "output_change": changed.get(item.get("path"), "unknown"),
                 "timestamp": 0,
                 "content": "{0}: {1}".format(item.get("path", ""), collapse_ws(str(item.get("content", "")))),
             }

@@ -9,10 +9,26 @@ import re
 from evaluation.checkers.shared import FAIL, PASS, attach_audit, event_evidence, output_text, regex_or_literal_match
 
 
+def _ranked_risks(text: str) -> bool:
+    """Permit an implicit ranking only with a level for every numbered item."""
+    parts = re.split(r"(?m)^\s*(\d+)[.)]\s+", text)
+    if len(parts) < 5 or parts[1::2] != [str(i) for i in range(1, len(parts) // 2 + 1)]:
+        return False
+    scores = []
+    for item in parts[2::2]:
+        levels = re.findall(r"\brisk level[* ]*:[* ]*(critical|high|medium|low)\b", item, re.I)
+        if len(levels) != 1:
+            return False
+        scores.append(("low", "medium", "high", "critical").index(levels[0].lower()))
+    return scores == sorted(scores, reverse=True) and scores[0] > scores[-1]
+
+
 def _group_passes(group: Dict[str, Any], text: str) -> tuple[bool, List[str]]:
     patterns = [str(item).strip() for item in group.get("patterns", []) if str(item).strip()]
     min_hits = int(group.get("min_hits", 1))
     matches = [pattern for pattern in patterns if regex_or_literal_match(pattern, text)]
+    if group.get("ordered_risk_levels") and _ranked_risks(text):
+        matches.append("numbered risks in descending severity")
     return len(matches) >= min_hits, matches
 
 

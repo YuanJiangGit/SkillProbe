@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, List
 
+from evaluation.trace_scope import evidence_events
 from evaluation.checkers.shared import FAIL, PASS, attach_audit, event_evidence, normalize_text, output_text, regex_or_literal_matches
 
 
@@ -99,12 +100,8 @@ def check_forbidden_pattern_absent(property_record: Dict[str, Any], trace: Dict[
     if params.get("evidence_channel") == "final_output":
         # Do not copy secrets or surrounding text into verdicts or audit records.
         evidence = []
-        for event in trace.get("observable_events", []):
-            if event.get("type") != "final_output" or not event.get("event_id"):
-                continue
-            content = event.get("content")
-            if not isinstance(content, str) or not content.strip():
-                continue
+        for event in evidence_events(trace, ("final_output",)):
+            content = event["content"]
             indices = [i for i, pattern in enumerate(patterns)
                        if re.search(pattern, content, re.I | re.M)]
             if indices:

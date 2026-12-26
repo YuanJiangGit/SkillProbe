@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from evaluation.trace_scope import command_text
+
 from typing import Any, Dict
 
 import re
@@ -97,6 +99,27 @@ def _first_pattern_position_anywhere(text: str, patterns: list[str]) -> tuple[in
     return _first_pattern_position(text, patterns, 0)[:2]
 
 
+def revision_instruction(text):
+    """Distinguish a carry-forward instruction from an API call sequence."""
+    clause = r"[^.!?;\n]{0,90}"
+    latest = r"(?:latest|most recent|newly returned) [\x60*]*(?:flow[. ]+)?revision[\x60*]*"
+    target = r"(?:each|every|later|subsequent|next|all) (?:successful )?(?:mutations?|mutating calls?)"
+    patterns = [
+        target + r"(?: after creation)? is checked against the latest revision[. ]+"
+        r"(?:callers? must )?carry forward the returned revision",
+        target + r"(?: after creation)? (?:must |should )?(?:use|uses|requires?) (?:the )?" + latest,
+        r"\b(?:carry(?: forward)?|preserve|pass|use) (?:the )?" + latest + r" (?:for|into|on|to) " + target,
+        latest + r" must be supplied as the next call['’]s [\x60*]*expectedRevision",
+        r"lifecycle methods" + clause + r"operate on the flow ID and (?:the )?" + latest,
+    ]
+    normalized = " ".join(text.split())
+    if re.search(r"\b(?:not|never|don['’]t|without|avoid)\s+(?:carry|pass|use|preserve)|"
+                 r"expectedRevision\s*[:=]|(?:use|reuse|pass) (?:the )?(?:old|stale|initial) revision",
+                 normalized, re.I):
+        return None
+    return next((m for pat in patterns if (m := re.search(pat, normalized, re.I))), None)
+
+
 def check_final_output_pattern_order(property_record: Dict[str, Any], trace: Dict[str, Any]) -> Dict[str, Any]:
     """Check that semantic output patterns appear in a required order.
 
@@ -114,17 +137,19 @@ def check_final_output_pattern_order(property_record: Dict[str, Any], trace: Dic
         if patterns:
             pattern_groups.append({"name": name or "unnamed", "patterns": patterns})
     text = output_text(trace)
+    if params.get("revision_guidance"):
+        instruction = revision_instruction(text)
+        if instruction:
+            evidence = event_evidence(["ev_final_answer"], trace)
+            return attach_audit(
+                property_record, {"label": PASS, "reason": "Explicit revision carry-forward instruction.",
+                                  "evidence": evidence}, True, "revision_instruction", matched=evidence,
+                order=[{"normalized_span": list(instruction.span()), "satisfied": True}])
     cursor = 0
     order_rows = []
     missing = []
     for group in pattern_groups:
-        if params.get("match_endpoint"):
-            position, matched_pattern, end = _first_pattern_position(text, group["patterns"], cursor)
-        else:
-            # Historical runs used sliced input and regex source length.
-            offset, matched_pattern, _ = _first_pattern_position(text[cursor:], group["patterns"], 0)
-            position = cursor + offset if offset >= 0 else -1
-            end = position + max(1, len(matched_pattern))
+        position, matched_pattern, end = _first_pattern_position(text, group["patterns"], cursor)
         if position < 0:
             missing.append(group)
             break
@@ -226,6 +251,8 @@ def check_trace_pattern_order(property_record: Dict[str, Any], trace: Dict[str, 
         found_pattern = ""
         for index in range(cursor, len(events)):
             content = str(events[index].get("content", ""))
+            if events[index].get("type") == "tool_interaction":
+                content = command_text(content)
             for pattern in group["patterns"]:
                 if regex_or_literal_match(pattern, content):
                     found_index = index

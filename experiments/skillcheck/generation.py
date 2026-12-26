@@ -88,13 +88,19 @@ def generate_skillcheck_candidate(
     random_seed: int,
     force: bool,
     skillcheck_ablation: str = "full",
+    edit_protocol: str = "legacy-v1",
 ) -> Tuple[Dict[str, Any], Dict[str, Any]]:
+    if edit_protocol not in ("legacy-v1", "span-v2"):
+        raise ValueError("Unknown edit protocol")
     generation_dir = method_out / "generation"
     generation_dir.mkdir(parents=True, exist_ok=True)
     output_path = generation_dir / f"skillcheck_{generation_index:03d}.json"
     filter_path = generation_dir / f"skillcheck_{generation_index:03d}_filter.json"
     if output_path.exists() and filter_path.exists() and not force:
-        return dict(json.loads(output_path.read_text(encoding="utf-8"))), dict(json.loads(filter_path.read_text(encoding="utf-8")))
+        cached = json.loads(output_path.read_text(encoding="utf-8"))
+        if cached.get("edit_protocol", "legacy-v1") != edit_protocol:
+            raise ValueError("Cached edit protocol mismatch")
+        return cached, json.loads(filter_path.read_text(encoding="utf-8"))
 
     property_id = str(target_property.get("property_id", "")).strip()
     frontiers = {} if skillcheck_ablation == "no_frontier_parent" else build_frontiers(property_set, corpus, judgments)
@@ -119,6 +125,7 @@ def generate_skillcheck_candidate(
             target_property=target_property,
             seen_mrcs=prompt_seen_mrcs,
             output_path=delta_path,
+            edit_protocol=edit_protocol,
         )
     else:
         direction_path = generation_dir / f"skillcheck_{generation_index:03d}_direction.json"
@@ -138,10 +145,12 @@ def generate_skillcheck_candidate(
             seen_mrcs=prompt_seen_mrcs,
             direction=direction,
             output_path=delta_path,
+            edit_protocol=edit_protocol,
         )
-    delta = normalize_delta_text(delta)
+    if edit_protocol == "legacy-v1":
+        delta = normalize_delta_text(delta)
     dump_json(delta_path, delta)
-    candidate = apply_mutation_delta_to_parent(parent_test, delta)
+    candidate = apply_mutation_delta_to_parent(parent_test, delta, edit_protocol=edit_protocol)
     candidate.update(
         {
             "test_id": "skillcheck_{0}".format(stable_hash(property_id + "|" + candidate.get("q", ""))),
@@ -159,6 +168,8 @@ def generate_skillcheck_candidate(
             "skillcheck_ablation": skillcheck_ablation,
         }
     )
+    if edit_protocol == "span-v2":
+        candidate["edit_protocol"] = edit_protocol
     if direction is not None:
         candidate["mutation_direction"] = direction
     validate_q_only_test_case(candidate, "skillcheck candidate {0}".format(candidate.get("test_id", "")))
@@ -182,7 +193,9 @@ def generate_skillcheck_candidate(
             "mrc_feedback": skillcheck_ablation != "no_mrc_feedback",
             "direction_policy": "disabled_no_direction_v1" if skillcheck_ablation == "no_direction" else "single_llm_direction_cue_attenuation_v1",
             "direction": direction,
-            "delta_prompt_policy": "full_prompt_without_direction_v1" if skillcheck_ablation == "no_direction" else "directional_minimal_q_delta_v1",
+            "delta_prompt_policy": ("span-v2" if edit_protocol == "span-v2" else
+                                    "full_prompt_without_direction_v1" if skillcheck_ablation == "no_direction"
+                                    else "directional_minimal_q_delta_v1"),
         },
     )
     dump_json(output_path, candidate)

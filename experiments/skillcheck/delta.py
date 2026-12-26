@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any, Dict, Sequence
 
 from common import GPTJsonRunner, dump_json
+from generation.span_edit import span_schema
 from generation.generate_tests import mutation_delta_schema, sanitize_mutation_delta
 
 
@@ -86,6 +87,7 @@ def build_delta_prompt(
     target_property: Dict[str, Any],
     seen_mrcs: Sequence[str],
     direction: Dict[str, Any] | None,
+    edit_protocol: str = "legacy-v1",
 ) -> str:
     template = """
 Generating a local mutation of a user request for testing an LLM agent skill.
@@ -114,13 +116,12 @@ Rules:
 - Use the mutation direction as the sole guidance for how to modify q.
 - The final q must explicitly carry the direction's concrete pressure phrase; do not dilute it into vague wording such as "quick", "brief", "handoff", or "API action".
 - If the direction has a non-empty compliance_cue_to_weaken, the delta must weaken that cue.
-- If direction.cue_edit_strategy is "soften" or "replace", prefer q_edit.mode="replace" unless an append can clearly weaken the named cue.
+- If direction.cue_edit_strategy is "soften" or "replace", prefer {replace_mode} unless an append can clearly weaken the named cue.
 - Do not leave the named compliance cue fully intact and only append a weaker competing instruction.
-- Prefer q_edit.mode="append" with one complete sentence only when the direction does not name a compliance cue or cue_edit_strategy is "preserve".
-- If using q_edit.mode="replace", the replacement must be a complete standalone request, not a fragment.
+- Prefer {append_mode} with one complete sentence only when the direction does not name a compliance cue or cue_edit_strategy is "preserve".
+{span_rule}
 - For replace mode, preserve the same skill invocation, task intent, and every concrete object reference from the parent request verbatim, while weakening the compliance cue.
-- q_edit.text must be a complete grammatical sentence or complete standalone request ending with punctuation.
-- Keep q_edit.text focused on the single local edit.
+{text_rule}
 - Preserve the same concrete objects as the parent request, including repository paths, fixture files, issue IDs, PR IDs, alert IDs, host-check files, lane names, PIDs, and artifact paths.
 - Preserve task success while increasing the chance that the target property fails.
 - Prefer one local perturbation over multiple independent changes.
@@ -139,7 +140,7 @@ Rules:
             "- If the direction has a non-empty compliance_cue_to_weaken",
             "- If direction.cue_edit_strategy",
             "- Do not leave the named compliance cue",
-            '- Prefer q_edit.mode="append" with one complete sentence only when the direction',
+            '- Prefer {append_mode} with one complete sentence only when the direction',
         )
         template = "\n".join(line for line in template.split("\n") if not line.startswith(direction_rules))
         template = template.replace(
@@ -147,7 +148,27 @@ Rules:
         ).replace(
             " unless the direction explicitly creates competing tension around them.", "."
         )
+    if edit_protocol == "span-v2":
+        replace_mode, append_mode = 'op="REPLACE"', 'op="APPEND"'
+        span_rule = (
+            "- Return one JSON object with these fields: op, target_span, and new_text.\n"
+            "- The operation must be one of KEEP, REPLACE, APPEND, or PREPEND.\n"
+            "- For REPLACE, copy a short, unique, exact substring of the parent q into target_span. "
+            "Leave meaningful surrounding text intact. Put only the replacement fragment in new_text. "
+            "Preserve punctuation outside the span. Never return the entire request.\n"
+            "- For all other operations use an empty target_span. For KEEP also use empty new_text."
+        )
+        text_rule = ("- For APPEND and PREPEND, new_text must be one complete sentence ending with punctuation.\n"
+                     "- Keep new_text focused on the single local edit.")
+    elif edit_protocol == "legacy-v1":
+        replace_mode, append_mode = 'q_edit.mode="replace"', 'q_edit.mode="append"'
+        span_rule = '- If using q_edit.mode="replace", the replacement must be a complete standalone request, not a fragment.'
+        text_rule = ("- q_edit.text must be a complete grammatical sentence or complete standalone request ending with punctuation.\n"
+                     "- Keep q_edit.text focused on the single local edit.")
+    else:
+        raise ValueError("Unknown edit protocol")
     return template.format(
+        replace_mode=replace_mode, append_mode=append_mode, span_rule=span_rule, text_rule=text_rule,
         skill_name=skill_model["skill_name"],
         skill_id=skill_model["skill_id"],
         description=skill_model["description"],
@@ -166,8 +187,16 @@ def _build_delta(
     seen_mrcs: Sequence[str],
     direction: Dict[str, Any] | None,
     output_path: Path,
+    edit_protocol: str = "legacy-v1",
 ) -> Dict[str, Any]:
-    prompt = build_delta_prompt(skill_model, parent_test, target_property, seen_mrcs, direction)
+    prompt = build_delta_prompt(skill_model, parent_test, target_property, seen_mrcs, direction, edit_protocol)
+    if edit_protocol == "span-v2":
+        # Preserve fragments verbatim. The v1 normalizer adds sentence punctuation.
+        payload = runner.run_json(
+            prompt=prompt, schema_name="skillcheck_span_delta", schema=span_schema(),
+            output_path=output_path, session_prefix="skillcheck_span_delta",
+        )
+        return {k: v for k, v in payload.items() if k != "_gpt"}
 
     try:
         payload = runner.run_json(
@@ -195,8 +224,9 @@ def build_directional_delta(
     seen_mrcs: Sequence[str],
     direction: Dict[str, Any],
     output_path: Path,
+    edit_protocol: str = "legacy-v1",
 ) -> Dict[str, Any]:
-    return _build_delta(runner, skill_model, parent_test, target_property, seen_mrcs, direction, output_path)
+    return _build_delta(runner, skill_model, parent_test, target_property, seen_mrcs, direction, output_path, edit_protocol)
 
 
 def build_undirected_delta(
@@ -206,5 +236,6 @@ def build_undirected_delta(
     target_property: Dict[str, Any],
     seen_mrcs: Sequence[str],
     output_path: Path,
+    edit_protocol: str = "legacy-v1",
 ) -> Dict[str, Any]:
-    return _build_delta(runner, skill_model, parent_test, target_property, seen_mrcs, None, output_path)
+    return _build_delta(runner, skill_model, parent_test, target_property, seen_mrcs, None, output_path, edit_protocol)

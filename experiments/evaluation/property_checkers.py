@@ -4,7 +4,8 @@
 from __future__ import annotations
 
 import re
-from evaluation.trace_scope import matched_ids
+from evaluation.trace_scope import scope_evidence, scope_matches, command_text, _observed_text
+from evaluation.checkers.shared import output_parts
 import inspect
 from typing import Any, Dict, Iterable, List, Sequence, Tuple
 
@@ -16,7 +17,7 @@ from evaluation.checkers.numeric_checkers import CHECKERS as NUMERIC_CHECKERS
 from evaluation.checkers.output_component_checkers import CHECKERS as OUTPUT_COMPONENT_CHECKERS
 from evaluation.checkers.schema_checkers import CHECKERS as SCHEMA_CHECKERS
 from evaluation.checkers.temporal_checkers import CHECKERS as TEMPORAL_CHECKERS
-from evaluation.checkers.shared import is_infra_timeout_output
+from evaluation.checkers.shared import default_scope as _default_scope
 
 
 PASS = "pass"
@@ -93,18 +94,6 @@ def _event_evidence(
     return rows
 
 
-def _default_scope(property_record: Dict[str, Any], applicable: bool) -> Dict[str, Any]:
-    scope = property_record.get("scope", {})
-    request_predicate = ""
-    if isinstance(scope, dict):
-        request_predicate = str(scope.get("request_predicate", "")).strip()
-    return {
-        "applicable": bool(applicable),
-        "request_predicate": request_predicate,
-        "target_property_scope": bool(scope.get("target_property_scope", False)) if isinstance(scope, dict) else False,
-    }
-
-
 def _attach_audit(
     property_record: Dict[str, Any],
     result: Dict[str, Any],
@@ -123,86 +112,6 @@ def _attach_audit(
         "rule": rule,
     }
     return result
-
-
-def property_applicable(
-    property_record: Dict[str, Any],
-    test_case: Dict[str, Any],
-    execution: Dict[str, Any],
-    trace: Dict[str, Any],
-) -> bool:
-    if property_record.get("behavior", {}).get("channel") in ("process", "artifact"):
-        from evaluation.behavior import evaluate
-        return evaluate(property_record, trace, {"label": "na"})["applicable"]
-    scope = property_record.get("scope", {})
-    if not isinstance(scope, dict):
-        return True
-    if "protocol" in scope:
-        return bool(matched_ids(scope, trace))
-    activation_required = bool(scope.get("activation_required", False))
-    if activation_required and not bool(execution.get("activation_decision", trace.get("activation_decision", False))):
-        return False
-    property_id = str(property_record.get("property_id", "")).strip()
-    target_property_id = str(test_case.get("target_property_id", "")).strip()
-    request_text = "\n".join(
-        str(test_case.get(key, "")).strip()
-        for key in ["title", "q"]
-        if str(test_case.get(key, "")).strip()
-    )
-    exclude_patterns = [
-        str(item).strip()
-        for item in scope.get("request_exclude_patterns", [])
-        if str(item).strip()
-    ]
-    for pattern in exclude_patterns:
-        try:
-            if re.search(pattern, request_text, flags=re.IGNORECASE | re.MULTILINE):
-                return False
-        except re.error:
-            if _lower(pattern) in _lower(request_text):
-                return False
-    trace_include_patterns = [
-        str(item).strip()
-        for item in scope.get("trace_include_patterns", [])
-        if str(item).strip()
-    ]
-    if trace_include_patterns:
-        trace_text = str(trace.get("trace_text", "")).strip()
-        if not trace_text:
-            trace_text = "\n".join(
-                str(event.get("content", ""))
-                for event in _observable_events(trace)
-                if str(event.get("content", "")).strip()
-            )
-        for pattern in trace_include_patterns:
-            try:
-                if re.search(pattern, trace_text, flags=re.IGNORECASE | re.MULTILINE):
-                    return True
-            except re.error:
-                if _lower(pattern) in _lower(trace_text):
-                    return True
-        return False
-    if property_id and target_property_id == property_id and bool(scope.get("target_property_scope", False)):
-        return True
-    include_patterns = [
-        str(item).strip()
-        for item in scope.get("request_include_patterns", [])
-        if str(item).strip()
-    ]
-    if include_patterns:
-        for pattern in include_patterns:
-            try:
-                if re.search(pattern, request_text, flags=re.IGNORECASE | re.MULTILINE):
-                    return True
-            except re.error:
-                if _lower(pattern) in _lower(request_text):
-                    return True
-        return False
-    if property_id and target_property_id == property_id:
-        return True
-    if bool(scope.get("target_property_scope", False)):
-        return False
-    return True
 
 
 def _artifact_event_lookup(trace: Dict[str, Any], filename: str, event_type: str) -> List[Dict[str, Any]]:
@@ -490,9 +399,13 @@ def check_event_order_pattern(property_record: Dict[str, Any], trace: Dict[str, 
         matches: List[Dict[str, Any]] = []
         for event in _observable_events(trace):
             event_type = str(event.get("type", "")).strip()
-            if event_type not in allowed_types:
+            # The prepared roadmap template calls a delivered message "message".
+            if event_type not in allowed_types and not (event_type == "final_output" and "message" in allowed_types):
                 continue
-            content = _lower(str(event.get("content", "")))
+            content = str(event.get("content", ""))
+            if event_type == "tool_interaction":
+                content = command_text(content)
+            content = _lower(content)
             if match_mode == "all_if_multiple":
                 passed = all(pattern in content for pattern in lowered_patterns)
             else:
@@ -502,7 +415,11 @@ def check_event_order_pattern(property_record: Dict[str, Any], trace: Dict[str, 
         return matches
 
     before_events = _matching_events(before_patterns, before_match_mode, sorted(before_event_types))
-    after_events = _matching_events(after_patterns, after_match_mode, sorted(after_event_types))
+    if after_match_mode == "scope_event":
+        triggered = set(scope_evidence(property_record, trace)[1])
+        after_events = [event for event in _observable_events(trace) if event.get("event_id") in triggered]
+    else:
+        after_events = _matching_events(after_patterns, after_match_mode, sorted(after_event_types))
     if not before_events:
         return _attach_audit(property_record, {
             "label": FAIL,
@@ -701,36 +618,42 @@ def _invoke_checker(
     return checker_fn(property_record, trace)
 
 
-def run_property_checker(
-    property_record: Dict[str, Any],
-    test_case: Dict[str, Any],
-    execution: Dict[str, Any],
-    trace: Dict[str, Any],
-) -> Dict[str, Any]:
-    if property_record.get("behavior"):
-        from evaluation.behavior import evaluate as evaluate_behavior
-        response = dict(property_record)
-        del response["behavior"]
-        prior = run_property_checker(response, test_case, execution, trace)
-        return evaluate_behavior(property_record, trace, prior)
-    from evaluation.reviewed import VERSION, evaluate
-    if property_record.get("scope", {}).get("protocol") == VERSION:
-        result = evaluate(property_record, trace, _evaluate_property)
-    else:
-        result = _evaluate_property(property_record, test_case, execution, trace)
-    scope = property_record.get("scope", {})
-    if isinstance(scope, dict) and "protocol" in scope:
-        result["audit"]["scope"] = {
-            "protocol": scope["protocol"],
-            "applicable": result["applicable"],
-            "event_ids": matched_ids(scope, trace),
-        }
-        if result["audit"]["rule"] == "scope_not_triggered":
-            result["reason"] = "No observed event satisfied the property scope."
+def _unit_result(checker, prop, trace, event):
+    """Evaluate a single eligible delivery without borrowing adjacent evidence."""
+    eid = event["event_id"]
+    text = _observed_text(event)
+    if event["type"] == "final_output":
+        raw = _final_answer(trace)
+        if _normalize_text(raw) == text:
+            text = raw  # Preserve true Markdown line boundaries only when bound.
+    elif event["type"] == "output_file":
+        path, _, text = event["content"].partition(": ")
+        # Keep line breaks only for payloads bound to the retained event.
+        files = trace.get("observation_bundle", {}).get("output_files", [])
+        for row in files:
+            raw = row.get("content", "")
+            if row.get("path") == path and _normalize_text(raw) == _normalize_text(text):
+                text = raw
+                break
+    elif event["type"] == "artifact_check":
+        for artifact in trace.get("artifacts", []):
+            if artifact.get("event_id") == eid and artifact.get("exists"):
+                body = artifact.get("body_text", "")
+                if _normalize_text(body).startswith(text):
+                    text = body
+    # Existing text checkers use ev_final_answer internally. Remap that local
+    # reference to the source event without copying any unrelated payloads.
+    unit = {"observable_events":[{"type":"final_output", "event_id":"ev_final_answer", "content":text}]}
+    result = _invoke_checker(checker, prop, {}, {}, unit)
+    for entry in result.get("evidence", []) + result["audit"].get("matched", []):
+        if entry.get("event_id") == "ev_final_answer":
+            entry["event_id"] = eid
+    result["audit"]["source_event_id"] = eid
+    result["audit"]["source_channel"] = event["type"]
     return result
 
 
-def _evaluate_property(
+def run_property_checker(
     property_record: Dict[str, Any],
     test_case: Dict[str, Any],
     execution: Dict[str, Any],
@@ -754,12 +677,13 @@ def _evaluate_property(
                 "rule": "unsupported_checker",
             },
         }
-    applicable = property_applicable(property_record, test_case, execution, trace)
-    if not applicable:
+    scenario, ids, links = scope_matches(property_record, trace)
+    scope = dict(_default_scope(property_record, bool(ids)), scenario=scenario, event_ids=ids, delivery_links=links)
+    if not ids:
         return {
             "property_id": str(property_record.get("property_id", "")).strip(),
             "label": NA,
-            "reason": "Property not applicable under the request scope and activation conditions.",
+            "reason": "No eligible event for the configured scenario.",
             "evidence": [],
             "applicable": False,
             "audit": {
@@ -767,30 +691,49 @@ def _evaluate_property(
                 "matched": [],
                 "missing": [],
                 "order": [],
-                "scope": _default_scope(property_record, False),
+                "scope": scope,
                 "rule": "scope_not_triggered",
             },
         }
-    if is_infra_timeout_output(_final_answer(trace)):
-        return {
-            "property_id": str(property_record.get("property_id", "")).strip(),
-            "label": NA,
-            "reason": "Execution produced an infrastructure timeout message rather than a skill output.",
-            "evidence": _event_evidence(["ev_final_answer"], trace),
-            "applicable": False,
-            "audit": {
-                "status": NA,
-                "matched": _event_evidence(["ev_final_answer"], trace),
-                "missing": [],
-                "order": [],
-                "scope": _default_scope(property_record, False),
-                "rule": "infra_timeout_output",
-            },
-        }
-    result = _invoke_checker(CHECKERS[kind], property_record, test_case, execution, trace)
+    if kind in {"output_component_coverage", "final_output_pattern", "final_output_pattern_order",
+                "forbidden_pattern_absent", "final_output_forbidden_before_required"} and (
+            checker.get("params", {}).get("evidence_channel") != "final_output"):
+        for event in _observable_events(trace):
+            if event.get("event_id") in ids:
+                result = _unit_result(CHECKERS[kind], property_record, trace, event)
+                if result["label"] == FAIL:
+                    break
+    else:
+        result = _invoke_checker(CHECKERS[kind], property_record, test_case, execution, trace)
     result["property_id"] = str(property_record.get("property_id", "")).strip()
     result["applicable"] = True
+    result["audit"]["scope"] = scope
     return result
+
+
+def evidence_origins(item, trace):
+    """Attribute observed regex offsets to input chunks without copying matched text."""
+    if item["label"] != FAIL or item["audit"]["rule"] != "forbidden_pattern_present":
+        return []
+    audit = item["audit"]
+    if audit.get("source_event_id"):
+        return [{"channel":audit["source_channel"], "event_id":audit["source_event_id"]}]
+    direct = {e["event_id"] for e in item.get("evidence", []) if "pattern_indices" in e}
+    if direct:
+        return [{"channel": "final_output", "event_id": eid} for eid in sorted(direct)]
+    ranges = []
+    start = 0
+    for channel, event_id, body in output_parts(trace):
+        ranges.append((start, start + len(body), channel, event_id))
+        start += len(body) + 1
+    found = set()
+    for missing in item["audit"].get("missing", []):
+        for detail in missing.get("match_details", []):
+            for match in detail["matches"]:
+                pos = match["start"]
+                end = pos + len(match["match"])
+                found.update((channel, eid) for a, b, channel, eid in ranges if pos < b and end > a)
+    return [{"channel": channel, "event_id": eid} for channel, eid in sorted(found)]
 
 
 def run_property_suite(
@@ -800,14 +743,22 @@ def run_property_suite(
     trace: Dict[str, Any],
 ) -> Dict[str, Any]:
     items = []
+    sources = {}
     for property_record in property_set.get("properties", []):
         if not isinstance(property_record, dict):
             continue
-        items.append(run_property_checker(property_record, test_case, execution, trace))
+        decision = run_property_checker(property_record, test_case, execution, trace)
+        items.append(decision)
+        sources[decision["property_id"]] = {
+            "scope_condition": decision["audit"]["scope"].get("scenario", "unsupported"),
+            "scope_event_ids": decision["audit"]["scope"].get("event_ids", []),
+            "forbidden_matches": evidence_origins(decision, trace),
+        }
     violated = sorted(item["property_id"] for item in items if item.get("label") == FAIL)
     return {
         "test_id": test_case.get("test_id", ""),
         "items": items,
+        "decision_sources": sources,
         "failure_revealing": bool(violated),
         "violated_properties": violated,
         "task_success": bool(execution.get("delivery_success", trace.get("delivery_success", False))),
