@@ -33,5 +33,5 @@ class SkillCheckConfig:
     force: bool = False
     resume_existing: bool = False
     skip_native_skill_preflight: bool = False
-    checker_protocol: str = "behavioral-v1"
+    checker_protocol: str = "observed-v3"
     host_receipts: Optional[Path] = None

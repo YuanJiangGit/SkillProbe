@@ -50,12 +50,16 @@ def execute_and_judge(
         native_skill_loaded=native_skill_loaded,
     )
     trace = build_observable_trace(execution)
-    if property_set.get("review_protocol") == "observed-v2":
+    protocol = property_set.get("review_protocol")
+    if protocol in ("observed-v2", "observed-v3"):
         from execution.observed import attach
-        trace = attach(trace, execution, property_set["skill_id"], receipts=host_receipts)
-    elif property_set.get("review_protocol") == "behavioral-v1":
+        trace = attach(trace, execution, property_set["skill_id"], receipts=host_receipts, v3=protocol == "observed-v3")
+    elif protocol == "behavioral-v1":
         from execution.behavior_observer import collect
         trace["observable_events"].extend(collect(execution, property_set["skill_id"]))
+    if protocol == "observed-v3":
+        from skillcheck.provenance import record_session
+        record_session(execution, trace, method_out, test_id)
     dump_json(method_out / "traces" / f"{test_id}.json", trace)
     judgment = run_property_judgment(llm_runner, skill_model, property_set, test_case, execution, trace, judgment_path)
     judgment["execution_success"] = bool(judgment.get("task_success", False))

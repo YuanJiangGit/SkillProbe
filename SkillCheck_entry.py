@@ -56,8 +56,9 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
                           help="Change only secret-scanning P4")
     variants.add_argument("--reference-checkers", dest="checker_protocol", action="store_const", const="reference",
                           help="Use the historical checker protocol")
-    parser.set_defaults(checker_protocol="behavioral-v1")
-    parser.add_argument("--host-receipts", type=Path, help="Trusted callback directory for --observed")
+    variants.add_argument("--observed-v3", dest="checker_protocol", action="store_const", const="observed-v3", help="Paired sessions and explicit skipped steps (default)")
+    parser.set_defaults(checker_protocol="observed-v3")
+    parser.add_argument("--host-receipts", type=Path, help="Trusted callback directory for observed protocols")
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--resume-existing", action="store_true")
     parser.add_argument("--skip-native-skill-preflight", action="store_true")

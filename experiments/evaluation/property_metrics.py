@@ -127,7 +127,7 @@ def compute_property_metrics(
         )
 
     coverage = {}
-    if property_set.get("review_protocol") in ("behavioral-v1","observed-v2"):
+    if property_set.get("review_protocol") in ("behavioral-v1", "observed-v2", "observed-v3"):
         from collections import Counter
         for p in filtered_property_set["properties"]:
             pid = p["property_id"]
@@ -139,6 +139,9 @@ def compute_property_metrics(
                 "evaluated": counts["pass"] + counts["fail"],
                 "na_reasons": dict(Counter(item["audit"]["rule"] for item in items if item["label"] == "na")),
             }
+            if property_set["review_protocol"] == "observed-v3":
+                coverage[pid]["protocol"] = p["behavior"]["protocol"]
+                coverage[pid]["no_evaluable_cases"] = not (counts["pass"] + counts["fail"])
     return {
         **({"evidence_coverage": coverage} if coverage else {}),
         "task_baseline": {

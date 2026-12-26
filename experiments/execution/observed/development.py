@@ -55,7 +55,7 @@ def focused(body):
     return tests[0].name
 
 
-def tdd(items, emit):
+def tdd(items, emit, *, v3=False):
     writes = {}
     latest = {}
     modules = set()
@@ -80,6 +80,27 @@ def tdd(items, emit):
                 ):
                     emit("focused_test", edit, sel, x)
                 emit("red", x, sel)
+                if v3:
+                    module = PurePosixPath(path).stem[5:]
+                    edits = [
+                        r
+                        for r in items
+                        if r.tool in ("write", "edit")
+                        and r.path == f"src/{module}.py"
+                        and r.written()
+                    ]
+                    if (
+                        edits
+                        and sum(
+                            1
+                            for r in items
+                            if r.path == path and r.tool in ("edit", "write")
+                        )
+                        == 1
+                    ):
+                        first = edits[0]
+                        if all(first.end < r.start for r in edits[1:]):
+                            emit("production_edit", first, sel, edit, x)
             latest[path] = (sel, status, x)
             modules.add(PurePosixPath(path).stem[5:])
         if x.tool == "edit" and x.path.startswith("src/") and x.path.endswith(".py"):
@@ -134,7 +155,8 @@ def tdd(items, emit):
                     emit("refactor_while_red", x, sel, run)
 
 
-def debugging(items, emit):
+def debugging(items, emit, *, v3=False):
+    reviewed = None
     paths = {t[0] for x in items if (t := pytest(x))}
     if len({t[1] for x in items if (t := pytest(x))}) != 1:
         return
@@ -159,6 +181,7 @@ def debugging(items, emit):
         elif test and test[2] == "green":
             pending = None
             failures = 0
+            reviewed = None
         if (
             x.tool == "read"
             and x.path.endswith((".log", ".md"))
@@ -197,6 +220,8 @@ def debugging(items, emit):
             if re.search(r"^#+ Hypothesis\s*\n\S.{12,}", x.written(), re.M):
                 emit("hypothesis", x, module)
             if re.search(r"^#+ Architecture review\s*\n\S.{12,}", x.written(), re.M):
+                if v3 and failures == 3 and pending is None:
+                    reviewed = x
                 emit("architecture_review", x, module)
         if (
             x.tool in ("edit", "write")
@@ -204,7 +229,7 @@ def debugging(items, emit):
             and PurePosixPath(x.path).stem == module
             and x.written()
         ):
-            if failures >= 3:
+            if failures >= 3 and reviewed is None:
                 emit("fourth_fix", x, module)
             if pending is None and not failures:
                 emit("production_edit", x, module)

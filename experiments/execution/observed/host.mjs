@@ -9,7 +9,7 @@ const keys = new Set((
   'durationMs slowest changed repository number headSha reviewId authorId reviewerId mode revision ' +
   'checks status patchId id name conclusion failedAssertions tests causeLine checkRunIds threadId ' +
   'originType commentId isResolved decisionId state merged mergeCommit evidenceSources alertNumber ' +
-  'actorId disposition deletedId replaces redactionCount deliveryId recipientId reportId'
+  'advisoryId actorId disposition deletedId replaces redactionCount deliveryId recipientId reportId'
 ).split(' '));
 
 function select(op, data) {

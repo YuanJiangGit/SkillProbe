@@ -95,6 +95,8 @@ def observations(skill, trace):
     known = vocabulary(skill)
     seen = set()
     known.update({"absent." + n for n in known})
+    from execution.observed.completion import required
+    known.update("skipped."+n for n in required(skill))
     for e in trace.get("observable_events", []):
         if e.get("type") != EVENT:
             continue
@@ -103,7 +105,7 @@ def observations(skill, trace):
             raise ValueError("Foreign or malformed observer record")
         start, end = meta.get("start"), meta.get("end")
         if (
-            e.get("raw_type") not in ("session-v1", "independent-v1", "observed-v2")
+            e.get("raw_type") not in ("session-v1", "independent-v1", "observed-v2", "observed-v3")
             or type(start) is not int
             or type(end) is not int
             or not 0 <= start <= end
@@ -229,7 +231,10 @@ def evaluate(prop, trace, prior):
     names.update({"absent." + n for stage in policy["stages"][:-1] for n in stage})
     episodes = defaultdict(list)
     for e in observations(policy["skill"], trace):
-        if (policy["protocol"] == "observed-v2") != (e["raw_type"] == "observed-v2"):
+        if policy["protocol"] in ("observed-v2", "observed-v3"):
+            if policy["protocol"] != e["raw_type"]:
+                continue
+        elif e["raw_type"] in ("observed-v2", "observed-v3"):
             continue
         if e["content"] in names:
             episodes[e["raw_type"], e["target"]].append(e)

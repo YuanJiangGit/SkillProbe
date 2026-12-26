@@ -311,15 +311,19 @@ def run_skillcheck(config: SkillCheckConfig) -> int:
         "reviewed-v1": None,
         "behavioral-v1": None,
         "observed-v2": None,
+        "observed-v3": None,
         "typed-events-v2": None,
         "p4-final-only-v1": None,
     }
     if config.checker_protocol not in protocols:
         raise ValueError("Unknown checker protocol: {0}".format(config.checker_protocol))
     variant = None
-    if config.host_receipts is not None and (config.checker_protocol != "observed-v2" or not config.host_receipts.is_dir()):
-        raise ValueError("Use --host-receipts with --observed and an existing trusted directory")
-    if config.checker_protocol == "observed-v2":
+    if config.host_receipts is not None and (config.checker_protocol not in ("observed-v2","observed-v3") or not config.host_receipts.is_dir()):
+        raise ValueError("Use --host-receipts with an observed protocol and an existing trusted directory")
+    if config.checker_protocol == "observed-v3":
+        from execution.observed import completion
+        variant = (completion.VERSION, completion.configure)
+    elif config.checker_protocol == "observed-v2":
         from execution import observed
         variant = (observed.VERSION, observed.configure)
     elif config.checker_protocol == "behavioral-v1":
@@ -331,10 +335,13 @@ def run_skillcheck(config: SkillCheckConfig) -> int:
         variant = (VERSION, configure)
     elif config.checker_protocol == "p4-final-only-v1":
         variant = (P4_VERSION, configure_p4)
+    from skillcheck import provenance
+    if (config.output_dir / "run_manifest.json").is_file() and config.force:
+        raise FileExistsError("Refusing to replace a completed run")
     if variant:
         if config.resume_existing:
             raise ValueError("Checker protocols cannot resume an output directory")
-        if config.force and config.output_dir.exists():
+        if config.force and config.output_dir.exists() and config.checker_protocol != "observed-v3":
             shutil.rmtree(config.output_dir)
         config.output_dir.mkdir(parents=True, exist_ok=False)
         dump_json(config.output_dir / "trace_scope.json", {"protocol": variant[0]})
@@ -343,6 +350,8 @@ def run_skillcheck(config: SkillCheckConfig) -> int:
     elif config.force and config.output_dir.exists():
         shutil.rmtree(config.output_dir)
     config.output_dir.mkdir(parents=True, exist_ok=True)
+    origin = provenance.environment(config)
+    origin["inputs"] = {}
     all_test_records: List[Dict[str, Any]] = []
     method_rows: List[Dict[str, Any]] = []
     run_summaries: List[Dict[str, Any]] = []
@@ -368,6 +377,11 @@ def run_skillcheck(config: SkillCheckConfig) -> int:
                 property_set = variant[1](property_set)
                 dump_json(subject_out / "properties" / "properties.json", property_set)
             seeds = load_seeds(subject_dir)
+            origin["inputs"][f"{run_id}/{subject}"] = {
+                "effective_protocol": property_set.get("review_protocol",config.checker_protocol),
+                "effective_properties_sha256": provenance.canonical(property_set),
+                "seeds_sha256": provenance.canonical(seeds),
+            }
             result = run_subject_method(execution_runner, llm_runner, config, skill_model, property_set, skill_material, bool(native_status.get("native_loaded", False)), seeds, config.target_repo, subject_out, subject, run_id, run_seed)
             all_test_records.extend(result["test_records"])
             method_rows.append(
@@ -420,7 +434,8 @@ def run_skillcheck(config: SkillCheckConfig) -> int:
         "run_summaries": run_summaries,
     }
     manifest["checker_protocol"] = variant[0] if variant else "reference-30af005"
+    manifest["provenance"] = dict(origin, files=provenance.snapshot(config.output_dir))
     dump_json(config.output_dir / "run_manifest.json", manifest)
     dump_json(analysis_dir / "rq1_summary.json", rq_summary)
-    print({"run_manifest": manifest, "rq1_summary": rq_summary})
+    print({"run_manifest": {k:v for k,v in manifest.items() if k!="provenance"}, "rq1_summary": rq_summary})
     return 0

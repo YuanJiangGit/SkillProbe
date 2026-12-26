@@ -176,13 +176,18 @@ def records(messages, root):
             yield Record(start, end, name, args, details, body, code, argv, path)
 
 
-def detect(skill, messages, root):
+def detect(skill, messages, root, *, v3=False):
+    from . import completion
     from . import development, services, workflow
 
-    if skill not in TARGETS:
+    if skill not in TARGETS or (
+        v3 and skill not in completion.DEFAULT_SOFTWARE_SUBJECTS
+    ):
         return []
     items = sorted(records(messages, root), key=lambda r: r.end)
     known = behavior.vocabulary(skill)
+    if v3:
+        known.update("skipped." + n for n in completion.required(skill))
     events = []
 
     def emit(name, rec, entity="workspace", *support):
@@ -190,14 +195,27 @@ def detect(skill, messages, root):
             raise ValueError("Out of vocabulary: " + name)
         key = hashlib.sha256(str(entity).encode()).hexdigest()[:20]
         uid = f"v2_{rec.start}_{rec.end}_{name}_{len(events)}"
-        e = behavior.fact(VERSION, skill, key, name, rec.start, rec.end, uid)
+        e = behavior.fact(
+            completion.VERSION if v3 else VERSION,
+            skill,
+            key,
+            name,
+            rec.start,
+            rec.end,
+            uid,
+        )
         e["observation"]["rows"] = [[r.start, r.end] for r in (rec, *support)]
         e["observation"]["adapter"] = rec.tool
         events.append(e)
 
     for module in (workflow, development, services):
         if skill in module.ADAPTERS:
-            module.ADAPTERS[skill](items, emit)
+            if v3 and skill in ("systematic_debugging", "test_driven_development"):
+                development.ADAPTERS[skill](items, emit, v3=True)
+            else:
+                module.ADAPTERS[skill](items, emit)
+            if v3:
+                completion.collect(skill, items, emit)
             return events
     raise ValueError("Missing adapter")
 
@@ -242,12 +260,14 @@ def bind_receipts(rows, session, directory):
         m["details"] = receipt["details"]
 
 
-def load(execution, skill, path, receipts=None):
+def load(execution, skill, path, receipts=None, *, v3=False, raw=None):
     """Bind an immutable JSONL session to execution metadata. No command execution."""
     session = execution.get("_openclaw", {}).get("session_id")
     if not isinstance(session, str) or not session:
         raise ValueError("Missing session identity")
-    rows = [json.loads(line) for line in path.read_bytes().splitlines() if line.strip()]
+    if raw is None:
+        raw = path.read_bytes()
+    rows = [json.loads(line) for line in raw.splitlines() if line.strip()]
     if (
         not all(isinstance(row, dict) for row in rows)
         or [r.get("id") for r in rows if r.get("type") == "session"] != [session]
@@ -258,10 +278,10 @@ def load(execution, skill, path, receipts=None):
         return []
     if receipts is not None:
         bind_receipts(rows, session, receipts)
-    return detect(skill, rows, execution.get("execution_target_repo"))
+    return detect(skill, rows, execution.get("execution_target_repo"), v3=v3)
 
 
-def attach(trace, execution, skill, archive=None, receipts=None):
+def attach(trace, execution, skill, archive=None, receipts=None, *, v3=False):
     from execution.behavior_observer import collect
 
     rows = list(trace["observable_events"])
@@ -281,13 +301,17 @@ def attach(trace, execution, skill, archive=None, receipts=None):
                 observable_events=rows,
                 observer_status="no_session" if skill in TARGETS else "unchanged",
             )
-    extra = load(execution, skill, archive, receipts)
+    raw = archive.read_bytes()
+    extra = load(execution, skill, archive, receipts, v3=v3, raw=raw)
     if any(
-        e.get("type") == behavior.EVENT and e.get("raw_type") == VERSION for e in rows
+        e.get("type") == behavior.EVENT
+        and e.get("raw_type") in (VERSION, "observed-v3")
+        for e in rows
     ):
         raise ValueError("Already enriched")
     return dict(
         trace,
         observable_events=rows + extra,
+        **({"session_sha256": hashlib.sha256(raw).hexdigest()} if v3 else {}),
         observer_status="observed" if extra else "no_supported_events",
     )
