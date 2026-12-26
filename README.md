@@ -133,6 +133,8 @@ The archive `experiments/subjects_raw_only_balanced.zip` contains the prepared s
 
 The main aggregate metrics are implemented in `experiments/evaluation/property_metrics.py`:
 
+Metric computation. Each executed request instance has a unique test ID, even when multiple instances share identical request text. CER counts each judged request instance once, regardless of how many properties it violates. UPV counts each violated property once per run. Both metrics include checker-confirmed off-target violations.
+
 | Metric | Definition |
 | --- | --- |
 | CER | Failure-revealing judged executions divided by all judged executions. |

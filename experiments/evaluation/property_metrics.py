@@ -75,6 +75,18 @@ def compute_property_metrics(
     judgments: Sequence[Dict[str, Any]],
     target_property_ids: Sequence[str] | None = None,
 ) -> Dict[str, Any]:
+    # Each judgment corresponds to a uniquely identified
+    # request instance. Identical request texts may occur
+    # across independently executed property-directed seeds.
+    # CER is computed over judged request instances.
+    seen_test_ids: set[str] = set()
+    for judgment in judgments:
+        test_id = judgment.get("test_id")
+        if not isinstance(test_id, str) or not test_id.strip():
+            raise ValueError("Each judgment must have a nonempty string test_id.")
+        if test_id in seen_test_ids:
+            raise ValueError("Duplicate judged request instance test_id: {0}".format(test_id))
+        seen_test_ids.add(test_id)
     filtered_property_set = _filter_property_set(property_set, target_property_ids)
     filtered_judgments = [_filter_judgment(judgment, target_property_ids) for judgment in judgments]
     property_ids = [str(item.get("property_id", "")).strip() for item in filtered_property_set.get("properties", []) if str(item.get("property_id", "")).strip()]
