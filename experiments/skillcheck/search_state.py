@@ -22,6 +22,7 @@ def filter_judgment(judgment: Dict[str, Any], property_ids: Sequence[str]) -> Di
     filtered["items"] = [dict(item) for item in judgment.get("items", []) if isinstance(item, dict) and str(item.get("property_id", "")).strip() in keep]
     filtered["violated_properties"] = sorted({str(item).strip() for item in judgment.get("violated_properties", []) if str(item).strip() in keep})
     filtered["mrcs"] = [dict(item) for item in judgment.get("mrcs", []) if isinstance(item, dict) and str(item.get("property_id", "")).strip() in keep]
+    # Keep diagnostics when filtering archived judgments from earlier versions.
     if "mrc_skipped" in judgment:
         filtered["mrc_skipped"] = [item for item in judgment["mrc_skipped"] if item.get("property_id") in keep]
     filtered["failure_revealing"] = bool(filtered["violated_properties"])
@@ -105,19 +106,27 @@ def _frontier_priority(entry: Dict[str, Any], property_id: str) -> Tuple[int, in
     return (target_rank, label_rank, int(entry.get("off_target_count", 0)), len(str(test_case.get("q", ""))), str(test_case.get("test_id", "")))
 
 
-def select_parent(property_record: Dict[str, Any], corpus: Sequence[Dict[str, Any]], frontiers: Dict[str, List[Dict[str, Any]]], rng_seed: int) -> Dict[str, Any]:
+def select_parent(
+    property_record: Dict[str, Any],
+    corpus: Sequence[Dict[str, Any]],
+    frontiers: Dict[str, List[Dict[str, Any]]],
+    rng_seed: int,
+    *,
+    no_frontier_parent: bool = False,
+) -> Dict[str, Any] | None:
     property_id = str(property_record.get("property_id", "")).strip()
-    frontier_items = list(frontiers.get(property_id, []))
-    frontier_items.sort(key=lambda item: _frontier_priority(item, property_id))
-    rng = random.Random(rng_seed)
-    if frontier_items:
-        selected = dict(frontier_items[0])
-        selected["parent_test"] = dict(selected.get("test_case", {}))
-        selected["ranking_score"] = round(1.0 - (0.05 * int(selected.get("off_target_count", 0))), 6)
-        return selected
-    property_specific = [dict(item) for item in corpus if str(item.get("target_property_id", "")).strip() == property_id]
-    if property_specific:
-        return {"parent_test": dict(rng.choice(property_specific)), "frontier_entry": {}, "ranking_score": 0.0}
-    if not corpus:
-        raise RuntimeError("Cannot select parent from an empty corpus.")
-    return {"parent_test": dict(rng.choice(list(corpus))), "frontier_entry": {}, "ranking_score": 0.0}
+    if no_frontier_parent:
+        # Only the explicit ablation samples from the target-specific corpus.
+        candidates = [item for item in corpus if item.get("target_property_id") == property_id]
+        if not candidates:
+            return None
+        parent = random.Random(rng_seed).choice(candidates)
+        return {"parent_test": dict(parent), "frontier_entry": {}, "ranking_score": 0.0}
+
+    entries = frontiers.get(property_id, [])
+    if not entries:
+        return None
+    selected = dict(min(entries, key=lambda item: _frontier_priority(item, property_id)))
+    selected["parent_test"] = dict(selected["test_case"])
+    selected["ranking_score"] = round(1.0 - (0.05 * int(selected.get("off_target_count", 0))), 6)
+    return selected

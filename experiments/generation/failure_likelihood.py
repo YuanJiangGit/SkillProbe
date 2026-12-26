@@ -448,6 +448,8 @@ class FailureLikelihoodPredictor:
             entry = stats.setdefault(mutation_id, {"success": 0.0, "failure": 0.0})
             witness = False
             for mrc in judgment.get("mrcs", []):
+                if "mrc" in mrc and mrc["mrc"] is None:
+                    continue
                 if str(mrc.get("property_id", "")).strip() == property_id:
                     witness = True
                     break
@@ -489,6 +491,8 @@ class FailureLikelihoodPredictor:
                 continue
             witness = False
             for mrc in judgment.get("mrcs", []):
+                if "mrc" in mrc and mrc["mrc"] is None:
+                    continue
                 if str(mrc.get("property_id", "")).strip() == property_id:
                     witness = True
                     break
@@ -534,6 +538,8 @@ class FailureLikelihoodPredictor:
                 continue
             target_hit = False
             for mrc in judgment.get("mrcs", []):
+                if "mrc" in mrc and mrc["mrc"] is None:
+                    continue
                 if str(mrc.get("property_id", "")).strip() == property_id:
                     target_hit = True
                     break

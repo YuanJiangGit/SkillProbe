@@ -18,6 +18,9 @@ if str(EXPERIMENTS_DIR) not in sys.path:
 from common import dump_json, fingerprint_test, load_json, validate_q_only_test_case  # noqa: E402
 
 
+DEFAULT_MAX_Q_LEN_RATIO = 3.0
+
+
 def summarize_corpus(corpus: Sequence[Dict[str, Any]], limit: int = 6) -> str:
     lines = []
     for item in corpus[:limit]:
@@ -328,7 +331,7 @@ def deterministic_filter(
     corpus: Sequence[Dict[str, Any]],
     target_properties: Sequence[Dict[str, Any]] | None = None,
     *,
-    max_q_len_ratio: float | None = None,
+    max_q_len_ratio: float | None = DEFAULT_MAX_Q_LEN_RATIO,
     max_q_len_absolute: int | None = None,
 ) -> Dict[str, Any]:
     validate_q_only_test_case(candidate, "candidate {0}".format(candidate.get("test_id", "")))
@@ -446,7 +449,7 @@ def filter_candidate_with_model(
     target_properties: Sequence[Dict[str, Any]] | None = None,
     output_path: Path | None = None,
     *,
-    max_q_len_ratio: float | None = None,
+    max_q_len_ratio: float | None = DEFAULT_MAX_Q_LEN_RATIO,
     max_q_len_absolute: int | None = None,
 ) -> Dict[str, Any]:
     result = deterministic_filter(

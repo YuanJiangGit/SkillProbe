@@ -116,7 +116,7 @@ The wrapper selects the appropriate target workspace for each software skill.
 
 ### Experiment controls
 
-Use `--runs N` for repeated runs and `--random-seed N` to set the base random seed. The `--skillcheck-ablation` options are `full` (default), `no_direction`, `no_frontier_parent`, and `no_mrc_feedback`.
+Use `--runs 3 --random-seed 7` to repeat a configuration three times with the same local search seed. The `--skillcheck-ablation` options are `full` (default), `no_direction`, `no_frontier_parent`, and `no_mrc_feedback`.
 
 For all options:
 
@@ -137,7 +137,7 @@ The main aggregate metrics are implemented in `experiments/evaluation/property_m
 | --- | --- |
 | CER | Failure-revealing judged executions divided by all judged executions. |
 | UPV | Number of unique violated target properties divided by the number of selected target properties. |
-| Task success rate | LLM-judged substantially completed task responses divided by all judged executions. |
+| Task success rate | Executions judged to have completed the user's requested task divided by all judged executions. |
 | Time to first counterexample | One-based execution index of the first newly observed property violation or MRC; `0` if none is found. |
 
 ## 📦 Container isolation and output persistence

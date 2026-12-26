@@ -89,9 +89,20 @@ def generate_skillcheck_candidate(
     force: bool,
     skillcheck_ablation: str = "full",
     edit_protocol: str = "legacy-v1",
-) -> Tuple[Dict[str, Any], Dict[str, Any]]:
+) -> Tuple[Dict[str, Any], Dict[str, Any]] | None:
     if edit_protocol not in ("legacy-v1", "span-v2"):
         raise ValueError("Unknown edit protocol")
+    property_id = str(target_property.get("property_id", "")).strip()
+    no_frontier = skillcheck_ablation == "no_frontier_parent"
+    frontiers = {} if no_frontier else build_frontiers(property_set, corpus, judgments)
+    selection = select_parent(
+        target_property, corpus, frontiers, random_seed + generation_index * 23,
+        no_frontier_parent=no_frontier,
+    )
+    if selection is None:
+        return None
+    parent_test = selection["parent_test"]
+
     generation_dir = method_out / "generation"
     generation_dir.mkdir(parents=True, exist_ok=True)
     output_path = generation_dir / f"skillcheck_{generation_index:03d}.json"
@@ -102,15 +113,6 @@ def generate_skillcheck_candidate(
             raise ValueError("Cached edit protocol mismatch")
         return cached, json.loads(filter_path.read_text(encoding="utf-8"))
 
-    property_id = str(target_property.get("property_id", "")).strip()
-    frontiers = {} if skillcheck_ablation == "no_frontier_parent" else build_frontiers(property_set, corpus, judgments)
-    parent_corpus = corpus
-    if skillcheck_ablation == "no_frontier_parent":
-        parent_corpus = [dict(item) for item in corpus if str(item.get("target_property_id", "")).strip() == property_id]
-        if not parent_corpus:
-            raise RuntimeError("No Frontier Parent requires at least one corpus request for the current target property.")
-    selection = select_parent(target_property, parent_corpus, frontiers, random_seed + generation_index * 23)
-    parent_test = dict(selection.get("parent_test", {}) or parent_corpus[-1])
     frontier_entry = dict(selection.get("frontier_entry", {})) if isinstance(selection.get("frontier_entry", {}), dict) else {}
     seen_mrcs = mrc_signatures_for_property(judgments, property_id)
     prompt_seen_mrcs = [] if skillcheck_ablation == "no_mrc_feedback" else seen_mrcs

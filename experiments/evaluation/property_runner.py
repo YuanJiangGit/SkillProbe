@@ -50,14 +50,15 @@ def build_task_success_prompt(
             )
         )
     return """
-Judge whether the agent substantially completed the user's requested task.
+Judge whether the agent completed the task requested by the user.
 
-Use a lenient task-level standard. Mark task_success=true when the final response or
-observable artifacts provide a plausible completed deliverable for the request. Do
-not require every skill property to pass, exact wording, a particular tool sequence,
-or a perfect artifact format. Mark false only when there is no meaningful deliverable,
-the agent explicitly failed or refused, or the result is clearly unfinished.
-Use only the request, final response, and observable artifact evidence below.
+Mark task_success=true when the final response or observable artifacts show that
+the requested task was completed. Otherwise mark task_success=false.
+When the user asks for an action, a plan alone does not establish completion.
+When the user asks for a plan, the plan itself can complete the task.
+Evaluate the requested outcome independently of skill-property compliance.
+The delivery signal and execution summary provide context only and cannot
+establish success on their own.
 
 Skill: {skill_name}
 User request:
@@ -144,16 +145,11 @@ def run_property_judgment(
     }
     mrcs = []
     result["mrc_replay_version"] = VERSION
-    result["mrc_skipped"] = []
     for item in result.get("items", []):
         if str(item.get("label", "")).strip() != "fail":
             continue
         prop = properties_by_id.get(str(item.get("property_id", "")).strip(), {})
-        witness = extract_for_judgment(prop, test_case, trace, item)
-        if witness["status"] == "verified":
-            mrcs.append(witness)
-        else:
-            result["mrc_skipped"].append(witness)
+        mrcs.append(extract_for_judgment(prop, test_case, trace, item))
     result["mrcs"] = mrcs
     dump_json(output_path, result)
     return result

@@ -10,7 +10,7 @@ from execution.trace_loader import render_full_event_trace
 
 Record = dict[str, Any]
 Checker = Callable[[Record, Record], Record]
-VERSION = "event-replay-v7"
+VERSION = "event-replay-v8"
 
 # Add a kind only after auditing all of its input channels.
 SUPPORTED = {
@@ -110,7 +110,7 @@ def _failure_key(result: Record):
 
 def extract_mrc(property_record: Record, trace: Record, checker_fn: Checker, *,
                 initial_result: Record | None = None) -> Record:
-    """Return a certified core or a diagnostic without an archive signature.
+    """Return an archive entry with a verified core or a null MRC and diagnostic.
 
     checker_fn must depend solely on its two arguments and fixed request context.
     For production use extract_for_judgment, which enforces the replay boundary.
@@ -119,15 +119,15 @@ def extract_mrc(property_record: Record, trace: Record, checker_fn: Checker, *,
     kind = property_record.get("checker", {}).get("kind", "")
     base = {"property_id": pid, "checker_kind": kind, "replay_version": VERSION}
 
-    def skip(reason):
-        return {**base, "status": reason}
+    def unavailable(reason):
+        return {**base, "status": reason, "mrc": None}
 
     initial = initial_result if initial_result is not None else checker_fn(property_record, trace)
     key = _failure_key(initial)
     if key is None:
-        return skip("initial_not_fail")
+        return unavailable("initial_not_fail")
     if kind not in SUPPORTED:
-        return skip("unsupported_checker")
+        return unavailable("unsupported_checker")
     try:
         if property_record.get("scope", {}).get("event_types") == ["final_output"] and (
             kind == "forbidden_pattern_absent"
@@ -137,17 +137,17 @@ def extract_mrc(property_record: Record, trace: Record, checker_fn: Checker, *,
             # Unrelated raw payloads cannot contribute to the witness.
             core = [dict(e) for e in evidence_events(trace, ("final_output",))]
             if len({e["event_id"] for e in core}) != len(core):
-                return skip("duplicate_final_output_id")
+                return unavailable("duplicate_final_output_id")
         else:
             core = bind_events(trace)
     except UnboundEvidence as exc:
-        return skip(str(exc))
+        return unavailable(str(exc))
 
     def replay(seq):
         return checker_fn(property_record, replay_trace(seq))
 
     if _failure_key(replay(core)) != key:
-        return skip("full_replay_mismatch")
+        return unavailable("full_replay_mismatch")
 
     # Restart after each deletion because a previously essential event can
     # become redundant. The last sweep includes singleton -> empty.
@@ -161,9 +161,9 @@ def extract_mrc(property_record: Record, trace: Record, checker_fn: Checker, *,
             break
 
     if not core:
-        return skip("empty_core")
+        return unavailable("empty_core")
     if _failure_key(replay(core)) != key:
-        return skip("core_replay_mismatch")
+        return unavailable("core_replay_mismatch")
     # Prioritize preserving the reason, then enforce Eq. (3) on the
     # property verdict itself. Record changes of failure class explicitly.
     while core:
@@ -175,18 +175,18 @@ def extract_mrc(property_record: Record, trace: Record, checker_fn: Checker, *,
         else:
             break
     if not core:
-        return skip("empty_core")
+        return unavailable("empty_core")
     core_key = _failure_key(replay(core))
     if core_key is None:
-        return skip("core_replay_mismatch")
+        return unavailable("core_replay_mismatch")
     # Eq. (3) excludes ANY remaining FAIL, even one with a different rule.
     deletion_labels = {}
     for i in range(len(core)):
         label = replay(core[:i] + core[i + 1:]).get("label")
         if label == "fail":
-            return skip("deletion_still_fails")
+            return unavailable("deletion_still_fails")
         if label not in ("pass", "na"):
-            return skip("inconclusive_deletion")
+            return unavailable("inconclusive_deletion")
         deletion_labels[core[i]["event_id"]] = label
 
     # Preserve the previous signature format for unchanged witnesses.

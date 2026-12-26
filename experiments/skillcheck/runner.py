@@ -25,7 +25,7 @@ from skillcheck.model_io import (
     select_target_properties,
     verify_native_skill_loaded,
 )
-from skillcheck.search_state import filter_judgment, mutation_success, property_revealed
+from skillcheck.search_state import filter_judgment, mrc_signatures_for_property, mutation_success, property_revealed
 
 
 METHOD = "skillcheck"
@@ -118,7 +118,7 @@ def run_subject_method(
             1
             for item in generation_log
             if str(item.get("target_property_id", "")).strip() == property_id
-            and str(item.get("status", "")).strip() != "seed_executed"
+            and item.get("status") not in {"seed_executed", "no_eligible_parent"}
         )
         revealed = property_revealed(property_id, judgments, active_ids)
         reveal_test_id = ""
@@ -181,14 +181,22 @@ def run_subject_method(
                 generation_index += 1
                 break
             property_generation_attempts += 1
-            prior_mrcs = {
-                str(item.get("signature", "")).strip()
-                for judgment in judgments
-                for item in judgment.get("mrcs", [])
-                if str(item.get("signature", "")).strip() and str(item.get("property_id", "")).strip() == property_id
-            }
             try:
-                candidate, filter_result = generate_skillcheck_candidate(llm_runner, skill_model, active_property_set, corpus, judgments, prop, method_out, generation_index, run_seed, config.force, config.skillcheck_ablation, config.edit_protocol)
+                generated = generate_skillcheck_candidate(
+                    llm_runner, skill_model, active_property_set, corpus, judgments, prop,
+                    method_out, generation_index, run_seed, config.force,
+                    config.skillcheck_ablation, config.edit_protocol,
+                )
+                if generated is None:
+                    generation_log.append({
+                        "generation_index": generation_index,
+                        "target_property_id": property_id,
+                        "status": "no_eligible_parent",
+                    })
+                    generation_index += 1
+                    break
+                candidate, filter_result = generated
+                prior_mrcs = set(mrc_signatures_for_property(judgments, property_id))
             except InvalidEdit as exc:
                 # Count a generation attempt, but never execute the rejected edit.
                 generation_log.append({
@@ -370,7 +378,7 @@ def run_skillcheck(config: SkillCheckConfig) -> int:
 
     for run_index in range(1, config.runs + 1):
         run_id = f"run_{run_index:03d}"
-        run_seed = config.random_seed + run_index - 1
+        run_seed = config.random_seed
         run_out = config.output_dir / run_id
         execution_runner = make_execution_runner(config)
         llm_runner = make_llm_runner(config)
@@ -410,7 +418,7 @@ def run_skillcheck(config: SkillCheckConfig) -> int:
                 }
             )
             subject_summaries.append({"subject_id": subject, "skill_name": skill_model.get("skill_name", ""), "raw_unit_count": len(package.get("raw_units", [])), "property_count": len(property_set.get("properties", [])), "method_count": 1})
-        run_summaries.append({"run_id": run_id, "subject_summaries": subject_summaries})
+        run_summaries.append({"run_id": run_id, "random_seed": run_seed, "subject_summaries": subject_summaries})
 
     analysis_dir = config.output_dir / "analysis"
     dump_json(analysis_dir / "test_metrics.json", all_test_records)
@@ -427,6 +435,7 @@ def run_skillcheck(config: SkillCheckConfig) -> int:
         "target_property_ids": config.target_property_ids,
         "property_budget": config.property_budget,
         "runs": config.runs,
+        "random_seed": config.random_seed,
         "max_drop_ratio": config.max_drop_ratio,
         "max_generation_attempts": config.max_generation_attempts,
         "mutation_llm": DEFAULT_GPT_MODEL,
