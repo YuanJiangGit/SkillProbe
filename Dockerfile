@@ -32,7 +32,8 @@ COPY SkillCheck_entry.py /workspace/SkillCheck_entry.py
 COPY experiments /workspace/experiments
 COPY docker /workspace/docker
 
-RUN mkdir -p /workspace/outputs /workspace/experiments/.openclaw_state /workspace/experiments/subjects_raw_only_balanced \
+RUN python3 -m zipfile -e experiments/subjects_raw_only_balanced.zip experiments \
+    && mkdir -p /workspace/outputs /workspace/experiments/.openclaw_state \
     && chmod +x /workspace/docker/entrypoint.sh /workspace/docker/run_software12.sh
 
 ENTRYPOINT ["/workspace/docker/entrypoint.sh"]

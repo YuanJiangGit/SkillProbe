@@ -29,8 +29,7 @@
 !experiments/raw_skill_packages/
 !experiments/raw_skill_packages/**
 
-!experiments/subjects_raw_only_balanced/
-!experiments/subjects_raw_only_balanced/**
+!experiments/subjects_raw_only_balanced.zip
 !experiments/targets/
 !experiments/targets/**
 

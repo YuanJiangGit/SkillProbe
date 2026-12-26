@@ -142,7 +142,7 @@ The main aggregate metrics are implemented in `experiments/evaluation/property_m
 
 ## 📦 Container isolation and output persistence
 
-Each `docker run --rm` starts a fresh container; its writable layer and OpenClaw state are removed when it exits. The bind mount `-v "$PWD/docker_outputs:/workspace/outputs"` preserves results on the host. `--force` replaces the configured output tree, including its mounted host files; use a separate host output directory for each experiment you want to retain.
+Each `docker run --rm` starts a fresh container; its writable layer and OpenClaw state are removed when it exits. The bind mount `-v "$PWD/docker_outputs:/workspace/outputs"` preserves results on the host.
 
 ## 🛠️ Building from source
 
